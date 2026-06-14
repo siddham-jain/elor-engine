@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ question.text }} - Org Reasoning Engine{% endblock %}
+{% block content %}
+<h1>Question Detail</h1>
+
+<div class="card">
+  <div class="flex-between">
+    <div style="font-weight:600; font-size:16px;">{{ question.text }}</div>
+    <span class="badge badge-{{ question.source }}">{{ question.source }}</span>
+  </div>
+  <div style="font-size:12px; color:#888; margin-top:4px;">{{ question.id }} &middot; {{ question.timestamp.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+</div>
+
+{% if answers %}
+  {% for answer in answers %}
+  <div class="card">
+    <div class="card-header">AI Answer V{{ answer.version }}</div>
+    <p>{{ answer.text }}</p>
+
+    <div class="mt-16">
+      <h3>Reasoning Trace</h3>
+      {% for step in answer.reasoning_trace %}
+      <div class="step">
+        <span class="step-num">Step {{ step.step_number }}:</span> {{ step.description }}
+        <div class="step-conclusion">{{ step.intermediate_conclusion }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if answer.evidence_used %}
+    <div class="mt-16">
+      <h3>Evidence</h3>
+      {% for ev in answer.evidence_used %}
+        <span class="badge badge-{{ ev.source_type }}">{{ ev.source_type }}: {{ ev.source_id }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="mt-8 confidence">Confidence: {{ "%.0f"|format(answer.confidence * 100) }}%</div>
+  </div>
+  {% endfor %}
+{% else %}
+  <p class="empty">No AI answers yet.</p>
+{% endif %}
+
+{% if gap_analysis %}
+  {% include "gap_analysis.html" %}
+{% endif %}
+
+<h2>Provide Expert Answer</h2>
+<form hx-post="/api/questions/{{ question.id }}/human-answer" hx-target="#gap-result" hx-swap="innerHTML">
+  <div class="card">
+    <label for="expert-text">Expert answer</label>
+    <textarea id="expert-text" name="text" placeholder="Provide the ground-truth answer..." required></textarea>
+    <label for="cited-sources" class="mt-8">Cited sources (comma-separated IDs)</label>
+    <input id="cited-sources" name="cited_sources" placeholder="e.g. slack_msg_1, wiki_arch_v2">
+    <div class="mt-8">
+      <button type="submit">Submit Expert Answer</button>
+    </div>
+  </div>
+</form>
+
+<div id="gap-result"></div>
+
+{% if answers %}
+<div class="mt-16">
+  <form hx-post="/api/questions/{{ question.id }}/rerun" hx-target="#rerun-result" hx-swap="innerHTML">
+    <button type="submit" class="btn btn-secondary">Rerun with Learning (V2)</button>
+  </form>
+  <div id="rerun-result"></div>
+</div>
+{% endif %}
+{% endblock %}

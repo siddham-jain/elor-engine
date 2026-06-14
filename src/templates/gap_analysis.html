@@ -1,0 +1,52 @@
+<div class="card" style="border-left: 4px solid #1a1a2e;">
+  <div class="card-header">Gap Analysis</div>
+
+  <div class="mb-8">
+    <div class="score">Similarity: {{ "%.1f"|format(gap_analysis.similarity_score) }}%</div>
+    <div class="progress-bar">
+      <div class="progress-bar-fill" style="width: {{ gap_analysis.similarity_score }}%;"></div>
+    </div>
+  </div>
+
+  <div class="mb-8">
+    <div class="score">Root Cause Match: {{ "%.1f"|format(gap_analysis.root_cause_match) }}%</div>
+    <div class="progress-bar">
+      <div class="progress-bar-fill" style="width: {{ gap_analysis.root_cause_match }}%;"></div>
+    </div>
+  </div>
+
+  <div class="mb-8">
+    <div class="score">Evidence Coverage: {{ "%.1f"|format(gap_analysis.evidence_coverage) }}%</div>
+    <div class="progress-bar">
+      <div class="progress-bar-fill" style="width: {{ gap_analysis.evidence_coverage }}%;"></div>
+    </div>
+  </div>
+
+  {% if gap_analysis.identified_gaps %}
+  <div class="mt-16">
+    <h3>Identified Gaps</h3>
+    <ul class="gap-list">
+      {% for gap in gap_analysis.identified_gaps %}
+      <li>{{ gap }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if gap_analysis.missing_evidence %}
+  <div class="mt-8">
+    <h3>Missing Evidence</h3>
+    <div>
+      {% for ev in gap_analysis.missing_evidence %}
+      <span class="badge" style="background:#c0392b;">{{ ev }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="mt-16">
+    <form hx-post="/api/questions/{{ question.id }}/rerun" hx-target="#rerun-result" hx-swap="innerHTML">
+      <button type="submit" class="btn">Rerun with Learning</button>
+    </form>
+  </div>
+</div>
