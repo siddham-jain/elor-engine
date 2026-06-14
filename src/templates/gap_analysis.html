@@ -51,4 +51,36 @@
     </form>
   </div>
   <div id="rerun-result"></div>
+
+  {% if learning_event %}
+  <div class="mt-16" style="border-top: 1px solid #e5e5e5; padding-top: 16px;">
+    <h3>Learning Event</h3>
+    <div class="card" style="border-left: 4px solid #27ae60; background: #f8f9fa;">
+      {% if learning_event.missed_pattern %}
+      <div class="mb-8">
+        <div class="score">Missed Pattern</div>
+        <p style="margin: 4px 0 0 0;">{{ learning_event.missed_pattern }}</p>
+      </div>
+      {% endif %}
+
+      {% if learning_event.reasoning_fix %}
+      <div class="mb-8">
+        <div class="score">Reasoning Fix</div>
+        <p style="margin: 4px 0 0 0;">{{ learning_event.reasoning_fix }}</p>
+      </div>
+      {% endif %}
+
+      {% if learning_event.missed_evidence %}
+      <div>
+        <div class="score">Missing Evidence</div>
+        <div style="margin-top: 4px;">
+          {% for ev in learning_event.missed_evidence %}
+          <span class="badge" style="background:#27ae60;">{{ ev }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
 </div>

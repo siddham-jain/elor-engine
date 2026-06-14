@@ -1,4 +1,4 @@
-<div class="card answer-card" id="answer-{{ answer.version }}">
+<div class="card answer-card" id="answer-{{ answer.version }}" data-qid="{{ question.id }}">
   <div class="card-header flex-between">
     <span><span class="version-badge">V{{ answer.version }}</span> AI Answer</span>
     <span class="confidence">Confidence: {{ "%.0f"|format(answer.confidence * 100) }}%</span>

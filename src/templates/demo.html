@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AQC HFT Demo — Organizational Reasoning Engine</title>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; color: #1a1a1a; background: #f5f5f5; line-height: 1.5; }
+    .container { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+
+    /* Nav */
+    nav { background: #1a1a2e; padding: 12px 0; }
+    nav .container { display: flex; align-items: center; gap: 24px; }
+    nav a { color: #e0e0e0; text-decoration: none; font-size: 14px; font-weight: 500; padding: 4px 8px; border-radius: 3px; }
+    nav a:hover { color: #fff; background: rgba(255,255,255,0.1); }
+    nav a.active { color: #fff; background: rgba(255,255,255,0.15); }
+    nav .brand { color: #fff; font-weight: 700; font-size: 16px; margin-right: auto; }
+    nav .brand:hover { background: none; }
+
+    /* Step indicator bar */
+    .step-bar { display: flex; gap: 4px; margin: 24px 0; overflow-x: auto; padding-bottom: 4px; }
+    .step-pill { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; background: #e8e8e8; color: #666; transition: all 0.3s ease; }
+    .step-pill.active { background: #1a1a2e; color: #fff; }
+    .step-pill.completed { background: #2d7d46; color: #fff; }
+    .step-pill .step-icon { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; background: rgba(255,255,255,0.2); flex-shrink: 0; }
+    .step-pill.completed .step-icon { background: rgba(255,255,255,0.3); }
+
+    /* Cards */
+    .card { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 16px; margin-bottom: 12px; }
+    .card-header { font-weight: 600; margin-bottom: 8px; }
+
+    /* Step sections */
+    .step-section { display: none; }
+    .step-section.visible { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Step labels */
+    .step-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 4px; }
+    .step-title { font-size: 20px; font-weight: 700; margin-bottom: 12px; color: #1a1a2e; }
+
+    /* Buttons */
+    button, .btn { display: inline-block; padding: 8px 16px; background: #1a1a2e; color: #fff; border: none; border-radius: 4px; font-size: 14px; cursor: pointer; text-decoration: none; }
+    button:hover, .btn:hover { background: #2d2d52; }
+    button:disabled, .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: #666; }
+    .btn-secondary:hover { background: #555; }
+
+    /* Badges */
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; color: #fff; margin-right: 4px; }
+    .badge-slack { background: #4A154B; }
+    .badge-jira { background: #0052CC; }
+    .badge-wiki { background: #6B4EFF; }
+    .badge-git { background: #F05032; }
+
+    /* Progress bars */
+    .progress { background: #e0e0e0; border-radius: 4px; height: 8px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 4px; }
+    .progress-fill-good { background: #4CAF50; }
+    .progress-fill-medium { background: #FF9800; }
+    .progress-fill-low { background: #c0392b; }
+
+    /* Score */
+    .score { font-weight: 600; font-size: 13px; }
+
+    /* Gap list */
+    .gap-list { list-style: disc; padding-left: 20px; font-size: 14px; }
+    .gap-list li { margin-bottom: 4px; }
+
+    /* Spinner */
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #ccc; border-top-color: #1a1a2e; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner-wrap { display: none; margin-left: 8px; font-size: 14px; color: #555; }
+    .spinner-wrap.active { display: inline-block; }
+
+    /* Error */
+    .error-msg { background: #fdecea; border: 1px solid #c0392b; border-radius: 4px; padding: 12px 16px; color: #c0392b; margin-bottom: 12px; }
+    .error-msg h4 { margin-bottom: 4px; }
+
+    /* Reasoning toggle */
+    details { margin-top: 8px; }
+    summary.reasoning-toggle { cursor: pointer; font-weight: 600; font-size: 14px; color: #1a1a2e; padding: 4px 0; }
+    summary.reasoning-toggle:hover { color: #2d2d52; }
+    .reasoning-steps { margin-top: 8px; }
+
+    /* Version badge */
+    .version-badge { display: inline-block; background: #1a1a2e; color: #fff; padding: 2px 8px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+
+    /* Confidence */
+    .confidence { font-size: 13px; color: #555; }
+
+    /* Step (reasoning) */
+    .step { padding: 8px 0; border-bottom: 1px solid #eee; }
+    .step:last-child { border-bottom: none; }
+    .step-num { font-weight: 700; color: #1a1a2e; }
+    .step-conclusion { color: #555; font-size: 13px; margin-top: 2px; }
+
+    /* Flex helpers */
+    .flex-between { display: flex; justify-content: space-between; align-items: center; }
+    .mt-8 { margin-top: 8px; }
+    .mt-16 { margin-top: 16px; }
+    .mb-8 { margin-bottom: 8px; }
+    .mb-16 { margin-bottom: 16px; }
+
+    /* Slack message styling */
+    .slack-msg { background: #f8f9fa; border-left: 3px solid #4A154B; padding: 10px 14px; margin-bottom: 8px; border-radius: 0 4px 4px 0; }
+    .slack-msg .msg-meta { font-size: 12px; color: #888; margin-bottom: 4px; }
+    .slack-msg .msg-author { font-weight: 600; color: #1a1a2e; }
+    .slack-msg .msg-channel { color: #4A154B; font-weight: 500; }
+    .slack-msg .msg-content { font-size: 14px; }
+
+    /* Source tags */
+    .source-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    /* Expert form */
+    .expert-form textarea { width: 100%; min-height: 120px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; font-family: inherit; resize: vertical; }
+
+    /* Comparison table */
+    .comparison-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    .comparison-table th, .comparison-table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #ddd; font-size: 14px; }
+    .comparison-table th { background: #f0f0f0; font-weight: 600; }
+    .comparison-table .delta-positive { color: #2d7d46; font-weight: 600; }
+    .comparison-table .delta-negative { color: #c0392b; font-weight: 600; }
+
+    /* Summary card */
+    .summary-card { border-left: 4px solid #1a1a2e; }
+    .summary-card h3 { margin-bottom: 8px; }
+    .summary-link { display: inline-block; margin-top: 12px; padding: 8px 16px; background: #1a1a2e; color: #fff; border-radius: 4px; text-decoration: none; font-weight: 600; }
+    .summary-link:hover { background: #2d2d52; }
+
+    /* Pass/fail */
+    .pass { color: #2d7d46; font-weight: 600; }
+    .fail { color: #c0392b; font-weight: 600; }
+
+    /* HTMX indicator */
+    .htmx-indicator { display: none; }
+    .htmx-request .htmx-indicator { display: inline-block; }
+    .htmx-request button { opacity: 0.5; }
+
+    /* Empty state */
+    .empty { color: #888; font-style: italic; padding: 16px 0; }
+
+    /* Typography */
+    h1 { font-size: 24px; margin: 24px 0 16px; }
+    h2 { font-size: 20px; margin: 20px 0 12px; }
+    h3 { font-size: 16px; margin: 16px 0 8px; }
+    form { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input, textarea, select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; font-family: inherit; }
+    textarea { resize: vertical; min-height: 80px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+    th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #ddd; font-size: 14px; }
+    th { background: #f0f0f0; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="container">
+      <a href="/" class="brand">Reasoning Engine</a>
+      <a href="/">Questions</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/demo" class="active">Demo</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Step indicator bar -->
+    <div class="step-bar" id="step-bar">
+      <div class="step-pill active" id="step-pill-1"><span class="step-icon">1</span> Problem</div>
+      <div class="step-pill" id="step-pill-2"><span class="step-icon">2</span> AI Analysis</div>
+      <div class="step-pill" id="step-pill-3"><span class="step-icon">3</span> Expert Answer</div>
+      <div class="step-pill" id="step-pill-4"><span class="step-icon">4</span> Gap Analysis</div>
+      <div class="step-pill" id="step-pill-5"><span class="step-icon">5</span> Learning</div>
+      <div class="step-pill" id="step-pill-6"><span class="step-icon">6</span> V2 Answer</div>
+      <div class="step-pill" id="step-pill-7"><span class="step-icon">7</span> Comparison</div>
+      <div class="step-pill" id="step-pill-8"><span class="step-icon">8</span> Summary</div>
+    </div>
+
+    <!-- Step 1: Problem -->
+    <div class="step-section visible" id="step-1">
+      <div class="step-label">Step 1 of 8</div>
+      <div class="step-title">The Problem</div>
+
+      <div class="card">
+        <div class="card-header">Scenario Question</div>
+        <p style="font-size: 16px; font-weight: 500;">{{ question_text }}</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Slack Alerts</div>
+        {% for msg in slack_messages %}
+        <div class="slack-msg">
+          <div class="msg-meta">
+            <span class="msg-author">{{ msg.author }}</span>
+            <span style="color: #aaa;"> in </span>
+            <span class="msg-channel">#{{ msg.channel }}</span>
+            <span style="color: #aaa;"> &mdash; {{ msg.timestamp }}</span>
+          </div>
+          <div class="msg-content">{{ msg.content }}</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <div class="card-header">Evidence Sources Available</div>
+        <div class="source-tags">
+          {% for source in cited_sources %}
+            {% if source.startswith("slack_") %}
+              <span class="badge badge-slack">{{ source }}</span>
+            {% elif source.startswith("jira_") %}
+              <span class="badge badge-jira">{{ source }}</span>
+            {% elif source.startswith("wiki_") %}
+              <span class="badge badge-wiki">{{ source }}</span>
+            {% elif source.startswith("git_") %}
+              <span class="badge badge-git">{{ source }}</span>
+            {% else %}
+              <span class="badge">{{ source }}</span>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <button class="btn" id="ask-btn" onclick="askEngine()">Ask the Engine &rarr;</button>
+        <span class="spinner-wrap" id="v1-spinner"><span class="spinner"></span> Analyzing...</span>
+      </div>
+    </div>
+
+    <!-- Step 2: V1 Answer -->
+    <div class="step-section" id="step-2">
+      <div class="step-label">Step 2 of 8</div>
+      <div class="step-title">AI Analysis (V1)</div>
+      <div id="v1-answer"></div>
+    </div>
+
+    <!-- Step 3: Expert Answer -->
+    <div class="step-section" id="step-3">
+      <div class="step-label">Step 3 of 8</div>
+      <div class="step-title">Expert Answer</div>
+      <div class="card">
+        <div class="card-header">Human Expert Analysis</div>
+        <form class="expert-form" id="expert-form" onsubmit="submitExpertAnswer(event)">
+          <label for="expert-text">Expert Answer</label>
+          <textarea id="expert-text" name="text">{{ expert_answer_text }}</textarea>
+
+          <div class="mt-16">
+            <label>Cited Sources</label>
+            <div class="source-tags">
+              {% for source in cited_sources %}
+                {% if source.startswith("slack_") %}
+                  <span class="badge badge-slack">{{ source }}</span>
+                {% elif source.startswith("jira_") %}
+                  <span class="badge badge-jira">{{ source }}</span>
+                {% elif source.startswith("wiki_") %}
+                  <span class="badge badge-wiki">{{ source }}</span>
+                {% elif source.startswith("git_") %}
+                  <span class="badge badge-git">{{ source }}</span>
+                {% else %}
+                  <span class="badge">{{ source }}</span>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="mt-16">
+            <label>Root Cause</label>
+            <p style="font-size: 14px; color: #555; padding: 8px; background: #f8f9fa; border-radius: 4px;">{{ root_cause }}</p>
+          </div>
+
+          <div class="mt-16">
+            <button type="submit" class="btn" id="submit-expert-btn">Submit Expert Answer &rarr;</button>
+            <span class="spinner-wrap" id="ga-spinner"><span class="spinner"></span> Running gap analysis...</span>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Steps 4-5: Gap Analysis + Learning -->
+    <div class="step-section" id="step-4">
+      <div class="step-label">Steps 4-5 of 8</div>
+      <div class="step-title">Gap Analysis &amp; Learning</div>
+      <div id="gap-result"></div>
+    </div>
+
+    <!-- Step 6: V2 Answer -->
+    <div class="step-section" id="step-6">
+      <div class="step-label">Step 6 of 8</div>
+      <div class="step-title">V2 Answer (With Learning)</div>
+      <div id="v2-answer"></div>
+    </div>
+
+    <!-- Step 7: Comparison -->
+    <div class="step-section" id="step-7">
+      <div class="step-label">Step 7 of 8</div>
+      <div class="step-title">V1 vs V2 Comparison</div>
+      <div class="card">
+        <div id="comparison"></div>
+      </div>
+    </div>
+
+    <!-- Step 8: Summary -->
+    <div class="step-section" id="step-8">
+      <div class="step-label">Step 8 of 8</div>
+      <div class="step-title">Learning Loop Summary</div>
+      <div class="card summary-card">
+        <h3>Complete Learning Cycle</h3>
+        <p>The organizational reasoning engine has completed a full learning loop:</p>
+        <ul style="padding-left: 20px; margin-top: 8px;">
+          <li>V1 answer generated from available evidence</li>
+          <li>Expert answer submitted for comparison</li>
+          <li>Gap analysis identified weaknesses in V1</li>
+          <li>Learning events captured and injected into V2</li>
+          <li>V2 answer demonstrates measurable improvement</li>
+        </ul>
+        <a href="/dashboard" class="summary-link">View Dashboard</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /* ---- Template variables injected by Jinja2 ---- */
+    var questionText = {{ question_text | tojson }};
+    var citedSources = {{ cited_sources | tojson }};
+
+    /* ---- State ---- */
+    var questionId = null;
+    var currentStep = 1;
+
+    /* ---- Step indicator updates ---- */
+    function updateIndicators(stepNum) {
+      for (var i = 1; i <= 8; i++) {
+        var pill = document.getElementById('step-pill-' + i);
+        pill.classList.remove('active', 'completed');
+        if (i < stepNum) {
+          pill.classList.add('completed');
+          pill.querySelector('.step-icon').textContent = '\u2713';
+        } else if (i === stepNum) {
+          pill.classList.add('active');
+        }
+      }
+    }
+
+    /* ---- Step reveal ---- */
+    function showStep(stepNum) {
+      var section = document.getElementById('step-' + stepNum);
+      if (section && !section.classList.contains('visible')) {
+        section.classList.add('visible');
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    /* ---- Question ID extraction ---- */
+    function getQuestionId() {
+      var card = document.querySelector('#v1-answer [data-qid]');
+      if (card) {
+        questionId = card.dataset.qid;
+      }
+      return questionId;
+    }
+
+    /* ---- Spinner helpers ---- */
+    function showSpinner(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.add('active');
+    }
+    function hideSpinner(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.remove('active');
+    }
+
+    /* ---- Error display ---- */
+    function showError(targetId, message) {
+      var el = document.getElementById(targetId);
+      if (el) {
+        el.innerHTML = '<div class="error-msg"><h4>Error</h4><p>' + message + '</p></div>';
+      }
+    }
+
+    /* ---- Step 1: Ask the Engine ---- */
+    function askEngine() {
+      var btn = document.getElementById('ask-btn');
+      btn.disabled = true;
+      showSpinner('v1-spinner');
+
+      fetch('/api/questions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'HX-Request': 'true' },
+        body: JSON.stringify({ question: questionText, source: 'slack' })
+      })
+      .then(function(response) {
+        if (!response.ok) throw new Error('Server returned ' + response.status);
+        return response.text();
+      })
+      .then(function(html) {
+        document.getElementById('v1-answer').innerHTML = html;
+        hideSpinner('v1-spinner');
+        showStep(2);
+        updateIndicators(2);
+
+        /* Extract question ID and update expert form */
+        var qid = getQuestionId();
+        if (qid) {
+          showStep(3);
+          updateIndicators(3);
+        }
+      })
+      .catch(function(err) {
+        hideSpinner('v1-spinner');
+        btn.disabled = false;
+        showError('v1-answer', err.message);
+      });
+    }
+
+    /* ---- Step 3: Submit Expert Answer ---- */
+    function submitExpertAnswer(event) {
+      event.preventDefault();
+
+      if (!questionId) {
+        showError('gap-result', 'No question ID found. Please run Step 1 first.');
+        return;
+      }
+
+      var btn = document.getElementById('submit-expert-btn');
+      btn.disabled = true;
+      showSpinner('ga-spinner');
+
+      var text = document.getElementById('expert-text').value;
+
+      fetch('/api/questions/' + questionId + '/human-answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'HX-Request': 'true' },
+        body: JSON.stringify({ text: text, cited_sources: citedSources })
+      })
+      .then(function(response) {
+        if (!response.ok) throw new Error('Server returned ' + response.status);
+        return response.text();
+      })
+      .then(function(html) {
+        document.getElementById('gap-result').innerHTML = html;
+        hideSpinner('ga-spinner');
+        showStep(4);
+        updateIndicators(5);
+
+        /* Process HTMX attributes in injected HTML */
+        htmx.process(document.getElementById('gap-result'));
+
+        /* Fix rerun form target: #rerun-result -> #v2-answer */
+        fixRerunTarget();
+      })
+      .catch(function(err) {
+        hideSpinner('ga-spinner');
+        btn.disabled = false;
+        showError('gap-result', err.message);
+      });
+    }
+
+    /* ---- Fix rerun form target for demo page ---- */
+    function fixRerunTarget() {
+      var form = document.querySelector('#gap-result form[hx-target="#rerun-result"]');
+      if (form) {
+        form.setAttribute('hx-target', '#v2-answer');
+        htmx.process(form);
+      }
+      /* Also fix any hx-target on elements inside the form */
+      var rerunResult = document.getElementById('rerun-result');
+      if (rerunResult) {
+        rerunResult.removeAttribute('id');
+      }
+    }
+
+    /* ---- Step 7: Fetch metrics and render comparison ---- */
+    function fetchMetrics(qid) {
+      fetch('/api/questions/' + qid + '/metrics')
+        .then(function(response) {
+          if (!response.ok) throw new Error('Server returned ' + response.status);
+          return response.json();
+        })
+        .then(function(data) {
+          renderComparison(data.metrics);
+          showStep(7);
+          updateIndicators(7);
+          /* Show summary after comparison */
+          showStep(8);
+          updateIndicators(8);
+        })
+        .catch(function(err) {
+          document.getElementById('comparison').innerHTML =
+            '<div class="error-msg"><h4>Error</h4><p>Failed to load metrics: ' + err.message + '</p></div>';
+          showStep(7);
+          updateIndicators(7);
+          showStep(8);
+          updateIndicators(8);
+        });
+    }
+
+    /* ---- Render V1 vs V2 comparison table ---- */
+    function renderComparison(metrics) {
+      var v1 = null, v2 = null;
+      for (var i = 0; i < metrics.length; i++) {
+        if (metrics[i].version === 1) v1 = metrics[i];
+        if (metrics[i].version === 2) v2 = metrics[i];
+      }
+
+      if (!v1 || !v2) {
+        document.getElementById('comparison').innerHTML = '<p class="empty">Metrics data incomplete. V2 metrics may still be processing.</p>';
+        return;
+      }
+
+      var rows = [
+        { label: 'Similarity', v1: v1.similarity_score, v2: v2.similarity_score },
+        { label: 'Root Cause Match', v1: v1.root_cause_match, v2: v2.root_cause_match },
+        { label: 'Evidence Coverage', v1: v1.evidence_coverage, v2: v2.evidence_coverage }
+      ];
+
+      var html = '<table class="comparison-table">';
+      html += '<thead><tr><th>Metric</th><th>V1</th><th>V2</th><th>Delta</th></tr></thead>';
+      html += '<tbody>';
+
+      for (var j = 0; j < rows.length; j++) {
+        var row = rows[j];
+        var delta = (row.v2 - row.v1).toFixed(1);
+        var deltaClass = delta >= 0 ? 'delta-positive' : 'delta-negative';
+        var deltaSign = delta >= 0 ? '+' : '';
+        html += '<tr>';
+        html += '<td>' + row.label + '</td>';
+        html += '<td>' + row.v1.toFixed(1) + '%</td>';
+        html += '<td>' + row.v2.toFixed(1) + '%</td>';
+        html += '<td class="' + deltaClass + '">' + deltaSign + delta + '%</td>';
+        html += '</tr>';
+      }
+
+      html += '</tbody></table>';
+      document.getElementById('comparison').innerHTML = html;
+    }
+
+    /* ---- Re-submit expert answer for V2 metrics ---- */
+    function resubmitExpertForV2(qid) {
+      var text = document.getElementById('expert-text').value;
+      var comparisonEl = document.getElementById('comparison');
+      comparisonEl.innerHTML = '<p class="score">Recalculating metrics for V2...</p><span class="spinner"></span>';
+
+      return fetch('/api/questions/' + qid + '/human-answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'HX-Request': 'true' },
+        body: JSON.stringify({ text: text, cited_sources: citedSources })
+      })
+      .then(function(response) {
+        if (!response.ok) throw new Error('Server returned ' + response.status);
+        return response.text();
+      });
+    }
+
+    /* ---- HTMX event: detect V2 answer swap (from rerun) ---- */
+    document.body.addEventListener('htmx:afterSwap', function(event) {
+      var target = event.detail.target;
+      if (!target) return;
+
+      /* V2 answer loaded via rerun */
+      if (target.id === 'v2-answer') {
+        showStep(6);
+        updateIndicators(6);
+
+        var qid = questionId || getQuestionId();
+        if (qid) {
+          /* Re-submit expert answer so V2 metrics are generated */
+          resubmitExpertForV2(qid)
+          .then(function() {
+            fetchMetrics(qid);
+          })
+          .catch(function() {
+            /* If re-submission fails, still try to show whatever metrics exist */
+            fetchMetrics(qid);
+          });
+        }
+      }
+    });
+  </script>
+</body>
+</html>

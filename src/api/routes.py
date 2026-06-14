@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -268,7 +270,7 @@ async def submit_human_answer(
         return templates.TemplateResponse(
             request,
             "gap_analysis.html",
-            {"gap_analysis": gap, "question": question},
+            {"gap_analysis": gap, "question": question, "learning_event": event},
         )
 
     return gap
@@ -314,7 +316,7 @@ async def rerun_question(
         return templates.TemplateResponse(
             request,
             "answer_card.html",
-            {"answer": answer},
+            {"answer": answer, "question": question},
         )
 
     return answer
@@ -349,6 +351,47 @@ async def trigger_ingest() -> dict:
 async def health_check() -> HealthResponse:
     """Health check endpoint."""
     return HealthResponse(status="ok")
+
+
+@router.get("/demo", response_class=HTMLResponse)
+async def demo_page(request: Request) -> HTMLResponse:
+    """Render the guided demo page with pre-loaded scenario data."""
+    scenario_path = Path("data/scenarios/scenario_01_latency_spike.json")
+    with open(scenario_path) as f:
+        scenario = json.load(f)
+
+    expert_answer = scenario.get("expert_answer", {})
+    slack_messages = scenario.get("slack_threads", [])
+
+    context = {
+        "question_text": scenario.get("question", ""),
+        "expert_answer_text": expert_answer.get("text", ""),
+        "cited_sources": expert_answer.get("cited_sources", []),
+        "root_cause": expert_answer.get("root_cause", ""),
+        "slack_messages": slack_messages,
+        "nav_active": "demo",
+    }
+    return templates.TemplateResponse(request, "demo.html", context)
+
+
+@router.get(
+    "/api/questions/{question_id}/learning-event",
+    response_model=None,
+)
+async def get_learning_event(
+    question_id: str,
+    request: Request,
+    learning_store: LearningStore = Depends(get_learning_store),
+):
+    """Return the latest learning event for a question, or 404 if none exists."""
+    events = learning_store.get_events_for_question(question_id)
+    if not events:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No learning event found for question {question_id}",
+        )
+    latest_event = events[-1]
+    return latest_event
 
 
 @router.get("/", response_class=HTMLResponse)
