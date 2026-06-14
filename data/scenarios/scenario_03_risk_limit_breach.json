@@ -1,0 +1,84 @@
+{
+  "scenario_id": "scenario_03_risk_limit_breach",
+  "question": "Why did the market-making strategy exceed its $50M position limit during the June 8th flash crash?",
+  "slack_threads": [
+    {
+      "source_id": "slack_msg_1",
+      "channel": "trading-desk-alerts",
+      "author": "raj.patel@aqc.com",
+      "timestamp": "2026-06-08T14:22:00Z",
+      "content": "FLASH CRASH ALERT: NQ futures dropped 4.2% in 90 seconds. MM-NQ-01 position hit $62M gross exposure. The $50M limit was breached. Risk engine finally sent the halt at 14:21:45, but we were already $12M over. How did this happen?"
+    },
+    {
+      "source_id": "slack_msg_2",
+      "channel": "risk-management",
+      "author": "michael.brown@aqc.com",
+      "timestamp": "2026-06-08T14:30:00Z",
+      "content": "The risk circuit breaker evaluated at 14:21:45, which is 500ms after the first anomaly signal at 14:21:00. The volatility spike from 12% to 47% annualized happened in under 100ms. By the time the breaker triggered, the strategy had already accumulated 1,200 additional contracts. The 500ms evaluation window is too slow for flash events."
+    },
+    {
+      "source_id": "slack_msg_3",
+      "channel": "quant-research",
+      "author": "elena.volkov@aqc.com",
+      "timestamp": "2026-06-08T14:35:00Z",
+      "content": "Disagree with Risk's assessment. The 500ms window was designed for this. The real issue is that the position limit is checked on net exposure, not gross. MM-NQ-01 had $38M long and $24M short = $14M net, which was under limit. But gross hit $62M. The strategy was hedging correctly; the limit metric is wrong."
+    },
+    {
+      "source_id": "slack_msg_4",
+      "channel": "risk-management",
+      "author": "michael.brown@aqc.com",
+      "timestamp": "2026-06-08T14:40:00Z",
+      "content": "Elena has a point. The limit is defined as 'position limit' in the strategy config but the risk engine checks net exposure. However, the $50M limit was explicitly set as gross exposure in the compliance memo. There's ambiguity in the implementation. We need to clarify whether the limit should be gross or net."
+    }
+  ],
+  "jira_tickets": [
+    {
+      "source_id": "jira_AQC_331",
+      "ticket_key": "AQC-331",
+      "summary": "MM-NQ-01 breached $50M position limit during June 8 flash crash",
+      "status": "In Progress",
+      "assignee": "michael.brown@aqc.com",
+      "priority": "High",
+      "created": "2026-06-08T14:35:00Z",
+      "comments": [
+        {"author": "raj.patel", "timestamp": "2026-06-08T14:37:00Z", "text": "P&L impact was actually positive +$89K because the strategy was delta-hedged. But the breach is a compliance issue."},
+        {"author": "michael.brown", "timestamp": "2026-06-08T14:42:00Z", "text": "Two contributing factors: (1) Risk circuit breaker 500ms window slower than the 100ms volatility spike. (2) Position limit metric ambiguity — strategy config says 'position limit' but risk engine checks net, compliance expects gross. Recommend reducing evaluation window to 100ms and adding gross exposure check."}
+      ],
+      "linked_issues": ["AQC-335"]
+    }
+  ],
+  "wiki_docs": [
+    {
+      "source_id": "wiki_risk_engine",
+      "title": "AQC Risk Engine Circuit Breaker Design",
+      "author": "michael.brown@aqc.com",
+      "last_modified": "2026-04-10T11:00:00Z",
+      "content": "## Circuit Breaker Evaluation Window\n\nThe risk circuit breaker evaluates strategy health every 500ms. This window was chosen as a balance between:\n- **Speed:** Fast enough to catch sustained anomalies\n- **Stability:** Slow enough to avoid false positives from micro-bursts\n\n**Position Limit Checks:**\n- Net exposure limit: Checked every 500ms\n- Gross exposure limit: NOT currently checked (only monitored via alert)\n- Drawdown limit: Checked every 500ms\n\n**Flash Crash Handling:**\nThe 500ms window is designed for 'sustained volatility' events lasting >1 second. For sub-second flash crashes, the strategy's internal volatility filter (50ms reaction time) is the first line of defense. If the internal filter fails, the 500ms circuit breaker is the backstop.\n\n**Known Limitation:** Sub-100ms volatility spikes may exceed position limits before the circuit breaker can react."
+    }
+  ],
+  "git_commits": [
+    {
+      "source_id": "git_commit_55aa66",
+      "hash": "55aa66b",
+      "author": "michael.brown@aqc.com",
+      "timestamp": "2026-04-05T10:00:00Z",
+      "message": "feat(risk): implement 500ms circuit breaker evaluation window for position limits",
+      "files_changed": ["risk_engine/circuit_breaker.py"],
+      "branch": "main"
+    },
+    {
+      "source_id": "git_commit_77bb88",
+      "hash": "77bb88c",
+      "author": "elena.volkov@aqc.com",
+      "timestamp": "2026-06-08T15:00:00Z",
+      "message": "docs(strategies): clarify MM-NQ-01 position limit refers to net exposure in strategy config",
+      "files_changed": ["strategies/MM-NQ-01/config.yaml"],
+      "branch": "main"
+    }
+  ],
+  "expert_answer": {
+    "text": "The market-making strategy exceeded its $50M position limit due to two interacting factors. First, the risk circuit breaker's 500ms evaluation window was too slow for the flash crash volatility spike, which unfolded in under 100ms. By the time the breaker triggered at 14:21:45, the strategy had already accumulated 1,200 additional contracts. Second, there is an ambiguity in how the position limit is defined and enforced: the strategy configuration document refers to 'position limit' but the risk engine only checks net exposure ($14M net was under limit), while compliance expects gross exposure monitoring ($62M gross breached the limit). The strategy was actually well-hedged and P&L was positive, but the gross exposure breach created a compliance violation. The most accurate root cause is the combination of a slow circuit breaker window and a mismatch between the gross exposure limit defined in compliance policy and the net exposure check implemented in the risk engine.",
+    "cited_sources": ["slack_msg_1", "slack_msg_2", "slack_msg_3", "slack_msg_4", "jira_AQC_331", "wiki_risk_engine", "git_commit_55aa66", "git_commit_77bb88"],
+    "root_cause": "Risk circuit breaker's 500ms evaluation window was slower than the 100ms flash crash volatility spike, combined with an ambiguity between gross exposure limit (compliance expectation) and net exposure check (risk engine implementation)"
+  }
+}

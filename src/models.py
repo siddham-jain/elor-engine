@@ -16,7 +16,7 @@ class Question(BaseModel):
         json_schema_extra={
             "example": {
                 "id": "q_001",
-                "text": "Why was release v2.3 delayed by 3 days?",
+                "text": "Why did the market-making strategy miss 847 fills during the June 3rd market open?",
                 "source": "slack",
                 "timestamp": "2026-06-01T10:00:00",
             }
@@ -79,7 +79,7 @@ class Answer(BaseModel):
             "example": {
                 "id": "ans_001",
                 "question_id": "q_001",
-                "text": "The release was delayed due to a database migration rollback.",
+                "text": "The strategy missed fills due to increased latency on the market data feed path.",
                 "reasoning_trace": [
                     {
                         "step_number": 1,
@@ -114,7 +114,7 @@ class HumanAnswer(BaseModel):
             "example": {
                 "id": "ha_001",
                 "question_id": "q_001",
-                "text": "Release v2.3 was delayed due to a database migration rollback that required manual intervention. The migration script conflicted with existing foreign key constraints.",
+                "text": "The market-making strategy missed 847 fills because a network switch configuration change introduced 15ms of added latency on the market data path. The QoS policy was incorrectly set to prioritize management traffic over NASDAQ feed data.",
                 "cited_sources": ["slack_msg_1", "wiki_arch_v2", "jira_ORG_142"],
                 "timestamp": "2026-06-01T11:00:00",
             }
@@ -172,7 +172,7 @@ class LearningEvent(BaseModel):
                 "gap_analysis_id": "ga_001",
                 "missed_pattern": "AI tends to miss architecture decision documents when reasoning about delays.",
                 "missed_evidence": ["wiki_arch_v2"],
-                "reasoning_fix": "When investigating release delays, always retrieve and cite wiki architecture documents.",
+                "reasoning_fix": "When investigating latency issues, always check recent network infrastructure changes and QoS configurations.",
                 "timestamp": "2026-06-01T10:15:00",
             }
         }

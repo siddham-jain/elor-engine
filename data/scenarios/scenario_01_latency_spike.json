@@ -1,0 +1,77 @@
+{
+  "scenario_id": "scenario_01_latency_spike",
+  "question": "Why did the market-making strategy miss 847 fills during the June 3rd market open?",
+  "slack_threads": [
+    {
+      "source_id": "slack_msg_1",
+      "channel": "trading-desk-alerts",
+      "author": "raj.patel@aqc.com",
+      "timestamp": "2026-06-03T09:35:00Z",
+      "content": "URGENT: Market-making strategy MM-NQ-01 missed 847 fills at the open. Latency monitor shows 15ms added round-trip on the NASDAQ path. Not seeing this on CME or BATS. Only affecting price updates, not order acks."
+    },
+    {
+      "source_id": "slack_msg_2",
+      "channel": "platform-engineering",
+      "author": "sarah.chen@aqc.com",
+      "timestamp": "2026-06-03T09:42:00Z",
+      "content": "Looking at the network path. The new Arista switch in rack 4B went live June 1st. QoS config might be wrong. Checking DSCP markings on market data vs management traffic."
+    },
+    {
+      "source_id": "slack_msg_3",
+      "channel": "platform-engineering",
+      "author": "alex.kim@aqc.com",
+      "timestamp": "2026-06-03T10:15:00Z",
+      "content": "Found it. The switch QoS policy is prioritizing management traffic (DSCP 48) over market data (DSCP 46). Management traffic is getting the strict-priority queue. Market data is falling into best-effort during the open burst. Rolling back to previous config now."
+    }
+  ],
+  "jira_tickets": [
+    {
+      "source_id": "jira_AQC_312",
+      "ticket_key": "AQC-312",
+      "summary": "NASDAQ market data latency spike: 15ms added RTT at market open",
+      "status": "In Progress",
+      "assignee": "sarah.chen@aqc.com",
+      "priority": "Critical",
+      "created": "2026-06-03T09:40:00Z",
+      "comments": [
+        {"author": "raj.patel", "timestamp": "2026-06-03T09:45:00Z", "text": "This is costing us fills. P&L impact estimated at $23K for the first 30 minutes. Need root cause in the next hour."},
+        {"author": "sarah.chen", "timestamp": "2026-06-03T10:20:00Z", "text": "Root cause confirmed: Arista switch 4B QoS misconfiguration. DSCP 46 (market data) was mapped to queue 3 (best-effort) instead of queue 0 (strict-priority). DSCP 48 (management) was incorrectly in queue 0. Fix deployed, latency back to baseline 2ms."}
+      ],
+      "linked_issues": ["AQC-315"]
+    }
+  ],
+  "wiki_docs": [
+    {
+      "source_id": "wiki_feed_handler",
+      "title": "AQC Market Data Network Architecture",
+      "author": "alex.kim@aqc.com",
+      "last_modified": "2026-05-20T16:00:00Z",
+      "content": "## NASDAQ Feed Handler Network Path\n\n**Path:** NASDAQ SIP → Colo Cross-Connect → Arista Switch 4B → Feed Handler (fh-nasdaq-01) → Strategy Engine\n\n**Latency Budget:**\n- Cross-connect: 0.5ms\n- Switch processing: 0.2ms\n- Feed handler parsing: 1.0ms\n- Strategy engine tick-to-trade: 0.3ms\n- **Total target: 2.0ms**\n\n**QoS Requirements:**\n- Market data (DSCP 46) → Queue 0 (strict-priority, 80% bandwidth)\n- Order flow (DSCP 40) → Queue 1 (guaranteed 15%)\n- Management (DSCP 48) → Queue 2 (best-effort, 5%)\n\nAny deviation from this mapping will cause latency spikes during high-volume periods such as market open or macro announcements."
+    }
+  ],
+  "git_commits": [
+    {
+      "source_id": "git_commit_abc123",
+      "hash": "abc123d",
+      "author": "alex.kim@aqc.com",
+      "timestamp": "2026-06-01T14:30:00Z",
+      "message": "infra(network): update Arista switch 4B QoS policy for management traffic prioritization",
+      "files_changed": ["network/switch_4b_qos.conf"],
+      "branch": "main"
+    },
+    {
+      "source_id": "git_commit_def456",
+      "hash": "def456g",
+      "author": "sarah.chen@aqc.com",
+      "timestamp": "2026-06-03T10:25:00Z",
+      "message": "hotfix(network): rollback switch 4B QoS to restore market data strict-priority queue",
+      "files_changed": ["network/switch_4b_qos.conf"],
+      "branch": "hotfix/switch-4b-qos-rollback"
+    }
+  ],
+  "expert_answer": {
+    "text": "The market-making strategy missed 847 fills because a network switch configuration change on June 1st introduced 15ms of added latency on the NASDAQ market data path. The Arista switch in rack 4B had its QoS policy incorrectly configured: management traffic (DSCP 48) was placed in the strict-priority queue (Queue 0) while market data (DSCP 46) was demoted to best-effort (Queue 3). During the high-volume market open, the best-effort queue congested, delaying price updates to the strategy engine. The strategy was seeing stale prices and placing orders that were already behind the market, resulting in missed fills. Platform Engineering rolled back the switch configuration at 10:25 UTC, restoring baseline 2ms latency.",
+    "cited_sources": ["slack_msg_1", "slack_msg_3", "jira_AQC_312", "wiki_feed_handler", "git_commit_abc123", "git_commit_def456"],
+    "root_cause": "Arista switch 4B QoS misconfiguration swapped market data and management traffic priority queues, causing market data to experience best-effort latency during high-volume periods"
+  }
+}

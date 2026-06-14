@@ -42,7 +42,7 @@ def main() -> None:
 
 def _run_verification() -> None:
     """Run a test retrieval and print results."""
-    test_question = "Why was the release delayed?"
+    test_question = "Why did the market-making strategy miss 847 fills?"
     print(f"Question: {test_question}")
 
     chunks = asyncio.run(retrieve(test_question, top_k=10))

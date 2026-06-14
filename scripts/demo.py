@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automated 8-step demo walkthrough: V1 → V2 improvement with the Orbital release-delay scenario."""
+"""Automated 8-step demo walkthrough: V1 → V2 improvement with the AQC latency-spike scenario."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import httpx
 # Ensure src is on path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-SCENARIO_PATH = Path(__file__).parent.parent / "data" / "scenarios" / "scenario_01_release_delay.json"
+SCENARIO_PATH = Path(__file__).parent.parent / "data" / "scenarios" / "scenario_01_latency_spike.json"
 BASE_URL = "http://localhost:8000"
 
 
@@ -49,13 +49,13 @@ async def run_demo() -> int:
     # ── STEP 1: Introduce the problem ──────────────────────────────────────────
     _print_step(1, "The Problem")
     print(f"""
-An organizational question has been posted in the #platform-releases channel:
+An urgent question has been posted in the #trading-desk channel:
 
   "{question_text}"
 
-The team needs to understand what caused the 3-day delay so they can
-prevent it in the future. Multiple sources of evidence are available —
-Slack threads, a Jira ticket, a wiki release note, and git commits.
+The desk needs to understand what caused the missed fills so they can
+prevent it during tomorrow's open. Multiple sources of evidence are available —
+Slack threads, a Jira ticket, a wiki architecture doc, and git commits.
 """)
     _pause()
 
@@ -106,9 +106,10 @@ an AI answer with a full reasoning trace.
         _print_step(3, "V1 AI Answer — Initial Attempt")
         print("""
 The V1 answer was generated WITHOUT any prior learning context.
-Notice how it correctly identifies a database migration issue but
-stops short of naming the specific root cause — the race condition
-in migration_042 that causes concurrent subscription updates to fail.
+Notice how it correctly identifies a network latency issue but
+stops short of naming the specific root cause — the QoS misconfiguration
+on the network switch that incorrectly prioritized management traffic
+over market data on the NASDAQ feed handler path.
 
 Let's compare this to what a human expert would say...
 """)
@@ -174,12 +175,13 @@ gap analysis. This learning will be injected into the system prompt
 before the next reasoning attempt.
 
 The learning store now holds:
-  - Missed pattern: the V1 answer failed to identify the race condition
-    and missing row-level locking in migration_042
-  - Missing evidence: wiki_arch_v2 (the architecture decision doc)
+  - Missed pattern: the V1 answer failed to identify the QoS
+    misconfiguration and the 15ms latency it added on the NASDAQ
+    feed handler to strategy engine path
+  - Missing evidence: wiki_feed_handler_arch (the architecture doc)
   - Reasoning fix: "When answering this type of question, ensure you:
-    AI missed the migration rollback cause; AI did not cite the wiki
-    decision doc"
+    AI missed the network switch QoS cause; AI did not cite the wiki
+    feed handler architecture doc"
 """)
         _pause()
 
@@ -188,8 +190,8 @@ The learning store now holds:
         print("""
 Re-running the reasoning engine with the learning event injected
 into the system prompt. The V2 answer should now:
-  1. Mention the specific race condition in migration_042
-  2. Cite the wiki architecture document
+  1. Mention the specific QoS misconfiguration on the network switch
+  2. Cite the wiki feed handler architecture document
   3. Align more closely with the expert's root cause
 """)
         _pause()
@@ -247,10 +249,10 @@ At least one metric improved by ≥20%: {('YES ✓' if any(x >= 20 for x in [imp
 
         print("""
 KEY INSIGHT:
-  V1 missed the specific root cause (race condition in migration_042).
-  After learning from the gap analysis, V2 correctly identifies the
-  race condition, cites the architecture document, and aligns with the
-  expert's conclusion.
+  V1 missed the specific root cause (QoS misconfiguration on the network
+  switch adding 15ms latency). After learning from the gap analysis,
+  V2 correctly identifies the QoS policy error, cites the feed handler
+  architecture document, and aligns with the expert's conclusion.
 
   The learning loop closed: Gap → Learning Event → Prompt Augmentation
   → Improved Reasoning → Measurable Improvement

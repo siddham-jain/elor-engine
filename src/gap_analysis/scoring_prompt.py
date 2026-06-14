@@ -46,46 +46,47 @@ Return a JSON object with exactly these fields:
 
 ## Few-Shot Example 1
 
-Question: "Why was release v2.3 delayed by 3 days?"
+Question: "Why did the market-making strategy miss 847 fills during the June 3rd market open?"
 
-Expert Answer: "The release was delayed due to a database migration rollback. The migration script conflicted with existing foreign key constraints in the production schema, requiring manual intervention and a rollback of the entire migration. This was compounded by insufficient testing on the staging environment which didn't have production-like data volumes."
-Expert Cited Sources: ["slack_msg_1", "wiki_arch_v2", "jira_ORG_142"]
+Expert Answer: "A network switch configuration change on June 1st introduced 15ms of added latency on the market data path. The switch's QoS policy incorrectly prioritized management traffic over NASDAQ feed data, causing delayed price updates during high-volume periods at market open."
+Expert Cited Sources: ["slack_msg_1", "wiki_arch_v2", "git_commit_def456"]
 
-AI Answer: "The release was delayed because of database issues. The migration had problems that caused the team to roll back and fix things before proceeding."
+AI Answer: "The strategy missed fills due to a latency issue on the market data feed. There was some kind of network problem that slowed down price updates."
 
 AI Cited Sources: ["slack_msg_1"]
 
 Scoring:
 {
-    "similarity_score": 45,
-    "root_cause_match": 40,
-    "evidence_coverage": 33,
+    "similarity_score": 55,
+    "root_cause_match": 35,
+    "evidence_coverage": 60,
     "identified_gaps": [
-        "AI identified 'database issues' but did not specify the migration rollback as the root cause",
-        "AI did not mention the foreign key constraint conflict that caused the rollback",
-        "AI did not mention the insufficient staging environment testing issue"
+        "AI did not identify the specific root cause (QoS misconfiguration)",
+        "AI did not mention the 15ms latency measurement",
+        "AI did not cite the network switch config change"
     ],
-    "missing_evidence": ["wiki_arch_v2", "jira_ORG_142"]
+    "missing_evidence": ["git_commit_def456"]
 }
 
 ## Few-Shot Example 2
 
-Question: "Why did the Orbital service experience downtime last week?"
+Question: "Why did 3 strategies lose NASDAQ market data during the CPI announcement?"
 
-Expert Answer: "The Orbital service went down due to a cascade failure. The primary database became unresponsive after a routine maintenance window. The backup failover mechanism failed because the replication lag had grown beyond the configured threshold during the maintenance window. This was a known architectural weakness that the team had deferred fixing."
+Expert Answer: "The NASDAQ feed handler's buffer was configured at 64KB, but the CPI announcement generated a 200KB message burst. This caused buffer overflow and feed disconnection. The feed handler should have been configured with dynamic buffer sizing or at minimum 256KB headroom for news events."
 Expert Cited Sources: ["jira_ORB_101", "wiki_orbital_arch", "git_commit_abc123"]
 
-AI Answer: "The Orbital service downtime was caused by a database failure during maintenance. The failover system couldn't handle the replication lag issue that built up during the window. This matches the known architectural weakness the team had documented."
+AI Answer: "The strategies lost market data because the feed handler couldn't handle the message volume during the CPI release. The system needs larger buffers to handle news events."
 
 AI Cited Sources: ["jira_ORB_101", "wiki_orbital_arch", "git_commit_abc123"]
 
 Scoring:
 {
-    "similarity_score": 92,
-    "root_cause_match": 95,
-    "evidence_coverage": 100,
+    "similarity_score": 75,
+    "root_cause_match": 60,
+    "evidence_coverage": 50,
     "identified_gaps": [
-        "Minor: AI could have been more specific about the 'routine maintenance window' trigger"
+        "AI did not specify the exact buffer sizes (64KB vs 200KB burst)",
+        "AI did not identify that dynamic buffer sizing was the recommended fix"
     ],
     "missing_evidence": []
 }

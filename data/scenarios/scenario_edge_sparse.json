@@ -1,21 +1,21 @@
 {
   "scenario_id": "scenario_edge_sparse",
-  "question": "What is the Q4 revenue forecast for the Orbital platform?",
-  "slack_threads": [],
-  "jira_tickets": [],
-  "wiki_docs": [
+  "question": "Why is there a $47K P&L discrepancy in the market-making book for June 10th?",
+  "slack_threads": [
     {
-      "source_id": "wiki_general_info",
-      "title": "Orbital Platform Overview",
-      "author": "info@orbital.dev",
-      "last_modified": "2026-01-01T00:00:00Z",
-      "content": "The Orbital platform is a cloud-native service mesh for microservices orchestration. It was launched in 2024 and serves over 500 enterprise customers."
+      "source_id": "slack_msg_1",
+      "channel": "trading-desk-alerts",
+      "author": "raj.patel@aqc.com",
+      "timestamp": "2026-06-11T08:00:00Z",
+      "content": "Noticed a $47K P&L discrepancy in MM-NQ-01 for June 10th. The end-of-day reconciliation shows $47K more profit than the intraday P&L tracker. I've checked the fills and they match. Could be a mark-to-market issue on the closing position but I don't have time to dig into it right now. Flagging for later."
     }
   ],
+  "jira_tickets": [],
+  "wiki_docs": [],
   "git_commits": [],
   "expert_answer": {
-    "text": "There is no Q4 revenue forecast available in the organizational knowledge base. The retrieved documents only contain general platform information, not financial projections.",
-    "cited_sources": [],
-    "root_cause": "Financial data is not stored in the engineering knowledge base"
+    "text": "There is insufficient evidence to determine the root cause of the $47K P&L discrepancy. The only available source is a single Slack message from Raj Patel noting the discrepancy and speculating it could be a mark-to-market issue on the closing position. There are no Jira tickets tracking the investigation, no wiki documentation about the reconciliation process, and no git commits related to P&L calculation changes. Without additional evidence, any conclusion would be speculative. The discrepancy could be caused by: (1) a mark-to-market pricing difference between the intraday tracker and end-of-day reconciliation, (2) a missing fee or rebate not captured in one system, (3) a timing difference in how positions are rolled between trading sessions, or (4) a data pipeline bug. A proper investigation would require access to the reconciliation logs, the intraday P&L calculation code, and the mark-to-market pricing sources.",
+    "cited_sources": ["slack_msg_1"],
+    "root_cause": "Insufficient evidence to determine root cause — only one Slack message exists, with no Jira tickets, wiki docs, or git commits to support a conclusive analysis"
   }
 }

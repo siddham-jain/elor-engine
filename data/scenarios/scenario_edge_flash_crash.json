@@ -1,0 +1,98 @@
+{
+  "scenario_id": "scenario_edge_flash_crash",
+  "question": "Should the momentum strategy have self-suspended during the June 8th flash crash, or did it behave correctly?",
+  "slack_threads": [
+    {
+      "source_id": "slack_msg_1",
+      "channel": "trading-desk-alerts",
+      "author": "raj.patel@aqc.com",
+      "timestamp": "2026-06-08T14:25:00Z",
+      "content": "MOM-NQ-03 just traded through the flash crash. It was buying the dip and got hit for $340K loss in 90 seconds. The algo should have detected the anomaly and self-suspended. This is a clear risk management failure."
+    },
+    {
+      "source_id": "slack_msg_2",
+      "channel": "quant-research",
+      "author": "elena.volkov@aqc.com",
+      "timestamp": "2026-06-08T14:28:00Z",
+      "content": "Disagree. The algo performed exactly as designed. The market was broken — NQ dropped 4.2% on no news. The momentum model doesn't have a flash crash detector; it has a volatility filter. The filter triggered at 14:21:30 but the crash was over by 14:21:45. The filter worked, just too slowly for a 90-second event."
+    },
+    {
+      "source_id": "slack_msg_3",
+      "channel": "risk-management",
+      "author": "michael.brown@aqc.com",
+      "timestamp": "2026-06-08T14:35:00Z",
+      "content": "Trading Desk and Quant Research are both partially right. The algo did behave according to spec, but the spec is inadequate. Jira AQC-290 from March documented this exact edge case: 'volatility filter may be too slow for sub-2-minute flash events.' We flagged it as low priority because flash crashes are rare. We were wrong."
+    },
+    {
+      "source_id": "slack_msg_4",
+      "channel": "platform-engineering",
+      "author": "sarah.chen@aqc.com",
+      "timestamp": "2026-06-08T14:40:00Z",
+      "content": "Also relevant: we changed the volatility filter threshold from 3σ to 4σ on June 1st (commit 77jj88). The intent was to reduce false positives during normal high-vol days. But this made the filter even slower to trigger during the flash crash. The 4σ threshold wasn't reached until the crash was 60% complete."
+    }
+  ],
+  "jira_tickets": [
+    {
+      "source_id": "jira_AQC_290",
+      "ticket_key": "AQC-290",
+      "summary": "MOM-NQ-03 volatility filter may be too slow for sub-2-minute flash events",
+      "status": "Open",
+      "assignee": "james.liu@aqc.com",
+      "priority": "Low",
+      "created": "2026-03-10T10:00:00Z",
+      "comments": [
+        {"author": "michael.brown", "timestamp": "2026-03-10T10:05:00Z", "text": "The current volatility filter uses a 30-second rolling window. For flash crashes lasting <2 minutes, the filter may not trigger until significant losses have accumulated. Recommend adding a separate 'flash crash detector' with 5-second reaction time."},
+        {"author": "james.liu", "timestamp": "2026-03-10T10:30:00Z", "text": "Flash crashes are extremely rare (<1 per year). Adding a separate detector adds complexity and could cause false positives. Deferring until we have more data."}
+      ],
+      "linked_issues": []
+    },
+    {
+      "source_id": "jira_AQC_380",
+      "ticket_key": "AQC-380",
+      "summary": "MOM-NQ-03 lost $340K during June 8 flash crash — escalate AQC-290",
+      "status": "In Progress",
+      "assignee": "michael.brown@aqc.com",
+      "priority": "Critical",
+      "created": "2026-06-08T14:45:00Z",
+      "comments": [
+        {"author": "raj.patel", "timestamp": "2026-06-08T14:50:00Z", "text": "This is exactly the scenario described in AQC-290. We knew this could happen and chose not to fix it."},
+        {"author": "michael.brown", "timestamp": "2026-06-08T15:00:00Z", "text": "Escalating AQC-290 to Critical. We need a flash crash detector with <10s reaction time. No more deferrals."}
+      ],
+      "linked_issues": ["AQC-290"]
+    }
+  ],
+  "wiki_docs": [
+    {
+      "source_id": "wiki_volatility_filter",
+      "title": "MOM-NQ-03 Volatility Filter Design",
+      "author": "james.liu@aqc.com",
+      "last_modified": "2026-05-30T12:00:00Z",
+      "content": "## Volatility Filter Specification\n\n**Purpose:** Detect abnormal market conditions and trigger position reduction or suspension.\n\n**Algorithm:**\n- Compute realized volatility over a 30-second rolling window\n- Compare against a 20-day baseline volatility\n- Trigger threshold: 4× baseline (4-sigma event)\n- Action: Reduce position size by 75%, suspend new signals for 60 seconds\n\n**Rationale for 30-second window:**\n- Too short (<10s): High false positive rate from normal micro-bursts\n- Too long (>60s): Slow reaction to genuine anomalies\n- 30 seconds balances sensitivity and stability\n\n**Rationale for 4-sigma threshold:**\n- 3-sigma: Triggers ~3 times per month (too many false positives)\n- 4-sigma: Triggers ~2 times per quarter (acceptable)\n- 5-sigma: Might miss genuine flash events\n\n**Known Limitations:**\n- Flash crashes lasting <90 seconds may not trigger the filter until significant losses have occurred.\n- The filter is designed for 'sustained volatility' not 'sudden collapse'.\n- A separate flash crash detector is recommended but not implemented (see AQC-290)."
+    }
+  ],
+  "git_commits": [
+    {
+      "source_id": "git_commit_77jj88",
+      "hash": "77jj88k",
+      "author": "james.liu@aqc.com",
+      "timestamp": "2026-06-01T09:00:00Z",
+      "message": "feat(risk): increase MOM-NQ-03 volatility filter threshold from 3σ to 4σ to reduce false positives",
+      "files_changed": ["models/MOM-NQ-03/volatility_filter.py"],
+      "branch": "main"
+    },
+    {
+      "source_id": "git_commit_99ll00",
+      "hash": "99ll00m",
+      "author": "james.liu@aqc.com",
+      "timestamp": "2026-06-08T15:30:00Z",
+      "message": "feat(risk): add emergency flash crash detector with 5-second reaction time",
+      "files_changed": ["models/MOM-NQ-03/flash_crash_detector.py", "models/MOM-NQ-03/volatility_filter.py"],
+      "branch": "feature/flash-crash-detector"
+    }
+  ],
+  "expert_answer": {
+    "text": "This question has contradictory evidence and no single correct answer. From the Trading Desk perspective, the algo should have self-suspended because it lost $340K in 90 seconds — a clear risk management failure. From Quant Research's perspective, the algo behaved exactly according to specification: the volatility filter triggered at 14:21:30 and reduced positions, but the flash crash was already 60% complete by then. The filter was not designed for sub-90-second events. Risk Management acknowledges both views are partially correct: the algo performed to spec, but the spec was known to be inadequate. Jira AQC-290 from March explicitly documented this edge case ('volatility filter may be too slow for sub-2-minute flash events') but was deprioritized because flash crashes were considered rare. Additionally, a June 1st commit raised the volatility threshold from 3σ to 4σ to reduce false positives, which made the filter even slower to trigger. The most accurate assessment is that the algo behaved 'correctly according to its flawed specification,' and the root failure was organizational: a known edge case was documented, acknowledged, and deliberately not fixed due to perceived low probability.",
+    "cited_sources": ["slack_msg_1", "slack_msg_2", "slack_msg_3", "slack_msg_4", "jira_AQC_290", "jira_AQC_380", "wiki_volatility_filter", "git_commit_77jj88", "git_commit_99ll00"],
+    "root_cause": "Organizational failure to act on a known edge case: Jira AQC-290 documented that the 30-second volatility filter was too slow for sub-2-minute flash crashes, but was deprioritized; the June 1st threshold increase from 3σ to 4σ exacerbated the issue"
+  }
+}

@@ -215,7 +215,7 @@ async def test_double_rerun(
 ) -> dict[str, Any]:
     """Edge case: double rerun should produce V3 with incremented version."""
     print("\n[TEST] Double rerun (V3)")
-    scenario_path = SCENARIOS_DIR / "scenario_01_release_delay.json"
+    scenario_path = SCENARIOS_DIR / "scenario_01_latency_spike.json"
     with open(scenario_path, "r", encoding="utf-8") as f:
         scenario = json.load(f)
 

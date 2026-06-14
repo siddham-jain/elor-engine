@@ -1,0 +1,84 @@
+{
+  "scenario_id": "scenario_07_order_routing_error",
+  "question": "Why is the smart order router sending NYSE-listed orders to BATS during after-hours, causing 3x higher execution fees?",
+  "slack_threads": [
+    {
+      "source_id": "slack_msg_1",
+      "channel": "trading-desk-alerts",
+      "author": "david.zhao@aqc.com",
+      "timestamp": "2026-06-14T20:15:00Z",
+      "content": "After-hours fee spike alert. SOR routed 340 NYSE-listed orders to BATS between 4pm-8pm ET today. BATS after-hours fee is $0.003/share vs NYSE Arca after-hours at $0.001/share. Cost us an extra $4,200 in execution fees. Why is SOR choosing BATS after hours?"
+    },
+    {
+      "source_id": "slack_msg_2",
+      "channel": "platform-engineering",
+      "author": "alex.kim@aqc.com",
+      "timestamp": "2026-06-14T20:30:00Z",
+      "content": "Checking SOR venue selection logs. The venue priority list for NYSE symbols shows: [BATS, NYSE, NYSE Arca] during 4pm-8pm. But during 9:30am-4pm it shows: [BATS, NYSE, NYSE Arca]. Wait, that's the same. Shouldn't NYSE Arca be first after hours?"
+    },
+    {
+      "source_id": "slack_msg_3",
+      "channel": "platform-engineering",
+      "author": "sarah.chen@aqc.com",
+      "timestamp": "2026-06-14T20:45:00Z",
+      "content": "Found the bug. The SOR venue selection module uses the exchange's 'local time' for trading hours comparison. But the config specifies hours in ET (America/New_York) while the code parses them as UTC. So 4:00pm ET becomes 4:00pm UTC, which is still 'regular hours' according to the code. The after-hours venue priority (NYSE Arca first) never activates because the code thinks it's still 4pm UTC = 12pm ET."
+    },
+    {
+      "source_id": "slack_msg_4",
+      "channel": "trading-desk-alerts",
+      "author": "raj.patel@aqc.com",
+      "timestamp": "2026-06-14T21:00:00Z",
+      "content": "How long has this been happening? If UTC offset is the issue, this bug has been active since the SOR v2.1 release on May 20th. That means every after-hours session since May 20 has been routing to BATS first. Total fee impact could be $50K+."
+    }
+  ],
+  "jira_tickets": [
+    {
+      "source_id": "jira_AQC_375",
+      "ticket_key": "AQC-375",
+      "summary": "SOR routing NYSE orders to BATS after-hours due to timezone bug in venue selection",
+      "status": "In Progress",
+      "assignee": "sarah.chen@aqc.com",
+      "priority": "High",
+      "created": "2026-06-14T20:50:00Z",
+      "comments": [
+        {"author": "alex.kim", "timestamp": "2026-06-14T20:55:00Z", "text": "Root cause: venue_selection.py line 142 parses trading_hours_start as naive datetime and compares against UTC now(). The config says '16:00' (4pm ET) but the code interprets it as 4pm UTC."},
+        {"author": "sarah.chen", "timestamp": "2026-06-14T21:10:00Z", "text": "Fix: add pytz timezone conversion before comparison. After-hours venue priority now correctly activates at 4pm ET / 8pm UTC. Deploying hotfix."}
+      ],
+      "linked_issues": ["AQC-378"]
+    }
+  ],
+  "wiki_docs": [
+    {
+      "source_id": "wiki_sor_venue",
+      "title": "AQC Smart Order Router Venue Selection Logic",
+      "author": "alex.kim@aqc.com",
+      "last_modified": "2026-05-15T11:00:00Z",
+      "content": "## Venue Priority by Trading Session\n\n**NYSE-Listed Symbols:**\n\n**Regular Hours (9:30am – 4:00pm ET):**\n1. BATS (lowest fee: $0.0005/share)\n2. NYSE (primary listing, best liquidity)\n3. NYSE Arca\n\n**After-Hours (4:00pm – 8:00pm ET):**\n1. NYSE Arca (lowest after-hours fee: $0.001/share)\n2. BATS (higher after-hours fee: $0.003/share)\n3. NYSE (closed after hours, fallback only)\n\n**Rationale:**\nBATS is cheapest during regular hours due to maker-taker rebate. NYSE Arca is cheapest after hours because BATS increases its after-hours fee by 3×. The SOR must switch venue priority based on the current trading session.\n\n**Implementation:**\nTrading hours are configured in the venue config file as ET times (America/New_York). The SOR compares current time against these windows to select the appropriate priority list."
+    }
+  ],
+  "git_commits": [
+    {
+      "source_id": "git_commit_ccdd22",
+      "hash": "ccdd22e",
+      "author": "alex.kim@aqc.com",
+      "timestamp": "2026-05-20T10:00:00Z",
+      "message": "feat(sor): release SOR v2.1 with dynamic venue selection based on trading session",
+      "files_changed": ["sor/venue_selection.py", "sor/config/venue_priorities.yaml"],
+      "branch": "main"
+    },
+    {
+      "source_id": "git_commit_eeff33",
+      "hash": "eeff33g",
+      "author": "sarah.chen@aqc.com",
+      "timestamp": "2026-06-14T21:15:00Z",
+      "message": "hotfix(sor): add timezone-aware comparison for trading session detection",
+      "files_changed": ["sor/venue_selection.py", "sor/tests/test_venue_selection.py"],
+      "branch": "hotfix/sor-timezone-bug"
+    }
+  ],
+  "expert_answer": {
+    "text": "The smart order router was sending NYSE-listed orders to BATS during after-hours because of a timezone bug in the venue selection module. The SOR v2.1 release (May 20th) introduced dynamic venue selection that switches priority lists based on the current trading session. The venue configuration specifies after-hours as 4:00pm–8:00pm ET (America/New_York). However, the venue_selection.py code parsed the configured time as a naive datetime and compared it against UTC time. This meant 4:00pm ET was interpreted as 4:00pm UTC (which is 12:00pm ET), so the code never activated the after-hours venue priority list. Instead, it continued using the regular-hours priority list, which places BATS first. BATS charges a 3× higher fee after hours ($0.003/share vs NYSE Arca's $0.001/share), causing the fee spike. The bug had been active since the May 20th release, meaning every after-hours session since then was affected. The fix was to add timezone-aware datetime comparison using pytz before checking trading session boundaries.",
+    "cited_sources": ["slack_msg_1", "slack_msg_3", "slack_msg_4", "jira_AQC_375", "wiki_sor_venue", "git_commit_ccdd22", "git_commit_eeff33"],
+    "root_cause": "Timezone bug in SOR venue selection module: trading hours configured in ET were parsed as UTC, preventing after-hours venue priority from activating and causing orders to route to the more expensive BATS venue"
+  }
+}

@@ -6,7 +6,7 @@
 <form hx-post="/api/questions" hx-target="#answer-card" hx-swap="innerHTML" hx-indicator="#question-spinner" hx-on::after-request="this.reset()">
   <div class="card">
     <label for="question-text">Ask a question</label>
-    <textarea id="question-text" name="question" placeholder="e.g. Why was release v2.3 delayed?" required></textarea>
+    <textarea id="question-text" name="question" placeholder="e.g. Why did the market-making strategy miss 847 fills?" required></textarea>
     <div class="mt-8" style="display:flex; align-items:center; gap:12px;">
       <label for="source-select" style="display:inline;">Source</label>
       <select id="source-select" name="source" style="width:auto;">

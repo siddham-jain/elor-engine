@@ -1,0 +1,93 @@
+{
+  "scenario_id": "scenario_06_ml_model_drift",
+  "question": "Why is the momentum signal generating false buy signals since June 5th?",
+  "slack_threads": [
+    {
+      "source_id": "slack_msg_1",
+      "channel": "quant-research",
+      "author": "james.liu@aqc.com",
+      "timestamp": "2026-06-12T08:30:00Z",
+      "content": "MOM-NQ-03 has generated 14 false buy signals in 7 days. The model confidence is high (>0.85) but every signal reverses within 5 minutes. Something is fundamentally wrong with the feature pipeline or the model itself."
+    },
+    {
+      "source_id": "slack_msg_2",
+      "channel": "quant-research",
+      "author": "elena.volkov@aqc.com",
+      "timestamp": "2026-06-12T09:00:00Z",
+      "content": "I checked the feature distributions. The momentum feature (20-min return z-score) has shifted. Training distribution (Jan-Apr) was mean=0.12, std=0.45. Current distribution (June 5-12) is mean=-0.08, std=0.82. The market switched from trending to mean-reverting. The model sees a positive z-score and thinks 'strong momentum' but it's actually just noise in a mean-reverting regime."
+    },
+    {
+      "source_id": "slack_msg_3",
+      "channel": "platform-engineering",
+      "author": "sarah.chen@aqc.com",
+      "timestamp": "2026-06-12T09:15:00Z",
+      "content": "Could this be a data pipeline issue? We deployed the new tick-aggregation service on June 4th. If the 20-min bars are computed differently, the z-score would shift even if the market hasn't changed."
+    },
+    {
+      "source_id": "slack_msg_4",
+      "channel": "quant-research",
+      "author": "james.liu@aqc.com",
+      "timestamp": "2026-06-12T09:45:00Z",
+      "content": "Good thought, Sarah, but I verified the pipeline. The 20-min bars from the new tick-agg service match the old service within 0.01%. The shift is real market behavior, not a data bug. The model was trained on Jan-Apr data when the market had a strong upward trend (mean z-score 0.12). Now the market is oscillating around zero (mean -0.08). The model's decision boundary was optimized for trending markets and misclassifies mean-reversion noise as momentum."
+    }
+  ],
+  "jira_tickets": [
+    {
+      "source_id": "jira_AQC_358",
+      "ticket_key": "AQC-358",
+      "summary": "MOM-NQ-03 false buy signals: feature distribution drift in mean-reverting regime",
+      "status": "In Progress",
+      "assignee": "james.liu@aqc.com",
+      "priority": "High",
+      "created": "2026-06-12T09:30:00Z",
+      "comments": [
+        {"author": "elena.volkov", "timestamp": "2026-06-12T09:35:00Z", "text": "This is a textbook case of covariate shift. P(X) has changed but P(Y|X) might still be valid. However, the model's decision boundary assumes P(X) from training. We need either retraining or a domain adaptation layer."},
+        {"author": "james.liu", "timestamp": "2026-06-12T10:00:00Z", "text": "Proposed fix: add a regime detection module that switches between momentum and mean-reversion models based on 5-day autocorrelation. Backtest shows this would have avoided 11 of the 14 false signals."}
+      ],
+      "linked_issues": ["AQC-361"]
+    }
+  ],
+  "wiki_docs": [
+    {
+      "source_id": "wiki_momentum_model",
+      "title": "MOM-NQ-03 Momentum Signal Model Documentation",
+      "author": "james.liu@aqc.com",
+      "last_modified": "2026-04-30T15:00:00Z",
+      "content": "## Model Architecture\n\n**Model Type:** Gradient Boosted Decision Tree (XGBoost)\n**Training Period:** January 1, 2026 – April 30, 2026\n**Primary Feature:** 20-minute return z-score (momentum_20m_zscore)\n\n**Feature Distribution (Training):**\n- momentum_20m_zscore: mean=0.12, std=0.45, skew=0.35\n- Market regime during training: Upward trending (S&P 500 +8.2%)\n\n**Decision Logic:**\n- If momentum_20m_zscore > 0.6 → BUY signal (model confidence >0.80)\n- If momentum_20m_zscore < -0.6 → SELL signal\n\n**Assumptions:**\n- The model assumes the training distribution is representative of future market conditions.\n- No regime detection or distribution monitoring is implemented.\n- Retraining is scheduled quarterly.\n\n**Known Limitations:**\n- The model will generate false signals if the market switches from trending to mean-reverting, because positive z-scores in a mean-reverting market are more likely to reverse than continue."
+    }
+  ],
+  "git_commits": [
+    {
+      "source_id": "git_commit_88hh99",
+      "hash": "88hh99i",
+      "author": "james.liu@aqc.com",
+      "timestamp": "2026-04-25T14:00:00Z",
+      "message": "feat(ml): train MOM-NQ-03 momentum model on Jan-Apr 2026 data",
+      "files_changed": ["models/MOM-NQ-03/xgboost_model.pkl", "models/MOM-NQ-03/training_config.yaml"],
+      "branch": "main"
+    },
+    {
+      "source_id": "git_commit_aaii00",
+      "hash": "aaii00j",
+      "author": "sarah.chen@aqc.com",
+      "timestamp": "2026-06-04T22:00:00Z",
+      "message": "feat(pipeline): deploy new tick-aggregation service v2.3 with improved performance",
+      "files_changed": ["services/tick-aggregation/", "docker-compose.yml"],
+      "branch": "main"
+    },
+    {
+      "source_id": "git_commit_bbkk11",
+      "hash": "bbkk11l",
+      "author": "james.liu@aqc.com",
+      "timestamp": "2026-06-12T10:30:00Z",
+      "message": "feat(ml): add regime detection module for MOM-NQ-03 with autocorrelation-based switching",
+      "files_changed": ["models/MOM-NQ-03/regime_detector.py", "models/MOM-NQ-03/inference.py"],
+      "branch": "feature/regime-detection"
+    }
+  ],
+  "expert_answer": {
+    "text": "The momentum signal is generating false buy signals because of feature distribution drift caused by a market regime change. The MOM-NQ-03 model was trained on January–April 2026 data when the market was in a strong upward trend (mean 20-min return z-score = 0.12). Since June 5th, the market switched to a mean-reverting regime (mean z-score = -0.08, std increased from 0.45 to 0.82). In a trending market, a high positive z-score indicates genuine momentum continuation. In a mean-reverting market, the same z-score is more likely to represent a temporary deviation that will reverse. The model's decision boundary (BUY if z-score > 0.6) was optimized for the trending regime and now misclassifies mean-reversion noise as momentum. While there was a coincidental deployment of the new tick-aggregation service on June 4th, the feature pipeline was verified to be correct — the distribution shift is genuine market behavior, not a data bug. The fix requires either retraining on recent data or adding a regime detection module that switches between momentum and mean-reversion models.",
+    "cited_sources": ["slack_msg_1", "slack_msg_2", "slack_msg_3", "slack_msg_4", "jira_AQC_358", "wiki_momentum_model", "git_commit_88hh99", "git_commit_aaii00", "git_commit_bbkk11"],
+    "root_cause": "Feature distribution drift: the market switched from trending (training regime, Jan-Apr) to mean-reverting (current regime, June), causing the momentum model to misclassify mean-reversion noise as momentum continuation signals"
+  }
+}

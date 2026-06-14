@@ -353,7 +353,7 @@ def main() -> int:
         "--scenario",
         type=str,
         action="append",
-        help="Specific scenario file name to evaluate (e.g., scenario_01_release_delay.json). Can be used multiple times.",
+        help="Specific scenario file name to evaluate (e.g., scenario_01_latency_spike.json). Can be used multiple times.",
     )
     parser.add_argument(
         "--all",

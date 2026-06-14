@@ -1,0 +1,84 @@
+{
+  "scenario_id": "scenario_05_exchange_connectivity",
+  "question": "Why did FIX sessions to CME drop 23 times during peak trading hours last week?",
+  "slack_threads": [
+    {
+      "source_id": "slack_msg_1",
+      "channel": "trading-desk-alerts",
+      "author": "david.zhao@aqc.com",
+      "timestamp": "2026-06-10T16:30:00Z",
+      "content": "CME FIX sessions keep dropping. 23 disconnects this week, all during peak hours (9:30-11:00 ET and 14:00-15:30 ET). Each disconnect causes 8-12 seconds of downtime while we re-login. Total missed volume estimated at $1.2M notional."
+    },
+    {
+      "source_id": "slack_msg_2",
+      "channel": "platform-engineering",
+      "author": "sarah.chen@aqc.com",
+      "timestamp": "2026-06-10T16:45:00Z",
+      "content": "Looking at FIX logs. Our gateway sends heartbeats every 30 seconds (HB interval=30). But CME is sending TestRequest messages and then disconnecting us after 15 seconds of silence. Did they change their heartbeat policy?"
+    },
+    {
+      "source_id": "slack_msg_3",
+      "channel": "platform-engineering",
+      "author": "alex.kim@aqc.com",
+      "timestamp": "2026-06-10T17:00:00Z",
+      "content": "Confirmed. CME sent a notice on June 1st about 'enhanced session management' — they're now enforcing a 15-second heartbeat timeout. Our gateway is still configured for 30-second heartbeats. During peak hours, when order flow is high, the 30-second interval is fine because messages keep the session alive. But during brief lulls (<15s between orders), CME disconnects us."
+    },
+    {
+      "source_id": "slack_msg_4",
+      "channel": "trading-desk-alerts",
+      "author": "raj.patel@aqc.com",
+      "timestamp": "2026-06-10T17:15:00Z",
+      "content": "Why didn't we see this in testing? The UAT environment doesn't simulate CME's new timeout. We need to update the FIX gateway config to 10-second heartbeats to have margin below CME's 15s limit."
+    }
+  ],
+  "jira_tickets": [
+    {
+      "source_id": "jira_AQC_340",
+      "ticket_key": "AQC-340",
+      "summary": "CME FIX sessions disconnecting due to heartbeat timeout mismatch after exchange upgrade",
+      "status": "In Progress",
+      "assignee": "alex.kim@aqc.com",
+      "priority": "High",
+      "created": "2026-06-10T17:05:00Z",
+      "comments": [
+        {"author": "sarah.chen", "timestamp": "2026-06-10T17:10:00Z", "text": "CME notice reference: CME-2026-0601-003. Effective June 1, heartbeat timeout reduced from 60s to 15s. Our gateway config was never updated."},
+        {"author": "alex.kim", "timestamp": "2026-06-10T17:20:00Z", "text": "Fix is straightforward: change HeartBtInt from 30 to 10 in fix-gateway-cme.conf. This gives us 5 seconds of margin. Deploying to staging for testing."}
+      ],
+      "linked_issues": ["AQC-342"]
+    }
+  ],
+  "wiki_docs": [
+    {
+      "source_id": "wiki_fix_gateway",
+      "title": "AQC FIX Gateway Configuration Guide",
+      "author": "alex.kim@aqc.com",
+      "last_modified": "2026-05-01T09:00:00Z",
+      "content": "## CME FIX Session Parameters\n\n**Heartbeat Interval (HeartBtInt):** 30 seconds\n**Reconnect Interval:** 5 seconds\n**Login Timeout:** 10 seconds\n**Max Missed Heartbeats:** 2\n\n**Rationale for 30-second heartbeat:**\nCME historically allowed up to 60 seconds between heartbeats. A 30-second interval provides a balance between:\n- Keeping sessions alive during low-activity periods\n- Minimizing network overhead during high-activity periods\n\n**Exchange Requirements (as of May 2026):**\n- CME: Heartbeat timeout = 60 seconds (2 × HeartBtInt if HeartBtInt=30)\n- NYSE: Heartbeat timeout = 30 seconds\n- BATS: Heartbeat timeout = 45 seconds\n\n**Note:** Exchange policies can change without notice. Monitor exchange bulletins for policy updates."
+    }
+  ],
+  "git_commits": [
+    {
+      "source_id": "git_commit_44ff55",
+      "hash": "44ff55a",
+      "author": "alex.kim@aqc.com",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "message": "config(fix): set CME heartbeat interval to 30s based on exchange guidelines",
+      "files_changed": ["fix-gateway/fix-gateway-cme.conf"],
+      "branch": "main"
+    },
+    {
+      "source_id": "git_commit_66gg77",
+      "hash": "66gg77h",
+      "author": "alex.kim@aqc.com",
+      "timestamp": "2026-06-10T17:30:00Z",
+      "message": "hotfix(fix): reduce CME heartbeat interval to 10s to comply with new 15s timeout",
+      "files_changed": ["fix-gateway/fix-gateway-cme.conf", "fix-gateway/tests/cme_session_test.py"],
+      "branch": "hotfix/cme-heartbeat-timeout"
+    }
+  ],
+  "expert_answer": {
+    "text": "CME FIX sessions dropped 23 times because the AQC FIX gateway was configured with 30-second heartbeats, but CME reduced their enforced heartbeat timeout from 60 seconds to 15 seconds after a June 1st exchange upgrade (notice CME-2026-0601-003). During peak trading hours, the high order flow kept sessions alive because application messages reset the heartbeat timer. However, during brief lulls between orders (15-30 seconds), CME's new timeout triggered disconnections. The disconnects were not random — they correlated with micro-lulls in order flow during peak hours. The FIX gateway configuration had not been updated since January when CME allowed 60-second timeouts. The fix was to reduce the heartbeat interval from 30 seconds to 10 seconds, providing a 5-second safety margin below CME's 15-second limit.",
+    "cited_sources": ["slack_msg_2", "slack_msg_3", "slack_msg_4", "jira_AQC_340", "wiki_fix_gateway", "git_commit_44ff55", "git_commit_66gg77"],
+    "root_cause": "FIX gateway heartbeat interval (30s) exceeded CME's new post-June-1st heartbeat timeout (15s), causing disconnections during brief order-flow lulls in peak trading hours"
+  }
+}
