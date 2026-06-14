@@ -356,7 +356,7 @@ async def health_check() -> HealthResponse:
 @router.get("/demo", response_class=HTMLResponse)
 async def demo_page(request: Request) -> HTMLResponse:
     """Render the guided demo page with pre-loaded scenario data."""
-    scenario_path = Path("data/scenarios/scenario_01_latency_spike.json")
+    scenario_path = Path("data/scenarios/scenario_04_strategy_degradation.json")
     with open(scenario_path) as f:
         scenario = json.load(f)
 

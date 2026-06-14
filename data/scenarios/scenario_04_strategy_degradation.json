@@ -1,48 +1,55 @@
 {
   "scenario_id": "scenario_04_strategy_degradation",
-  "question": "Why did the VWAP strategy's Sharpe ratio drop from 2.1 to 0.4 over the last 2 weeks?",
+  "question": "What's happening with the VWAP strategy? Why is performance deteriorating?",
   "slack_threads": [
     {
       "source_id": "slack_msg_1",
-      "channel": "quant-research",
-      "author": "elena.volkov@aqc.com",
+      "channel": "trading-desk-alerts",
+      "author": "raj.patel@aqc.com",
       "timestamp": "2026-06-15T09:00:00Z",
-      "content": "VWAP-NQ-02 Sharpe has collapsed. 2.1 → 0.4 in 14 days. Win rate dropped from 58% to 31%. The execution model hasn't been retrained since March. Could this be regime change?"
+      "content": "VWAP is killing us. Down $12K this week. Win rate at 31% — was 58% two weeks ago. Execution feels slow, every signal getting chopped within 30 seconds. Cutting size by 50% until we understand what's going on."
     },
     {
       "source_id": "slack_msg_2",
-      "channel": "trading-desk-alerts",
-      "author": "raj.patel@aqc.com",
-      "timestamp": "2026-06-15T09:15:00Z",
-      "content": "Confirmed. The strategy is getting chopped. Every signal reverses within 30 seconds. P&L is -$12K for the week. We're considering reducing size by 50% until Quant figures this out."
+      "channel": "quant-research",
+      "author": "james.liu@aqc.com",
+      "timestamp": "2026-06-15T09:30:00Z",
+      "content": "The model hasn't been retrained since March. Market conditions are different now — NASDAQ realized vol doubled since June 1st, went from ~14% to ~31%. Could be a regime mismatch but I need to check if the exec model handles vol changes."
     },
     {
       "source_id": "slack_msg_3",
-      "channel": "quant-research",
-      "author": "james.liu@aqc.com",
-      "timestamp": "2026-06-15T10:30:00Z",
-      "content": "I ran the feature drift analysis. The model was trained Jan-May 2026 when realized vol averaged 14%. Since June 1st, realized vol jumped to 31%. The alpha decay function in the execution model assumes constant volatility. In high-vol regimes, the half-life of alpha is much shorter, so the model holds positions too long and gets reversed."
+      "channel": "platform-engineering",
+      "author": "sarah.chen@aqc.com",
+      "timestamp": "2026-06-15T10:00:00Z",
+      "content": "We updated the tick aggregation pipeline on June 1st. Timeline matches. If the 20-min bars are computed differently, the model could be seeing distorted signals. Happy to audit the pipeline if you think it's data-related."
     },
     {
       "source_id": "slack_msg_4",
       "channel": "quant-research",
+      "author": "james.liu@aqc.com",
+      "timestamp": "2026-06-15T10:30:00Z",
+      "content": "Data pipeline is clean Sarah — bar sizes and timestamps match pre-update within 0.01%. This looks like model, not data. I'm seeing average holding time still around 2 minutes but reversals are happening much faster now. The model isn't adjusting its exit timing to the higher vol."
+    },
+    {
+      "source_id": "slack_msg_5",
+      "channel": "quant-research",
       "author": "elena.volkov@aqc.com",
       "timestamp": "2026-06-15T11:00:00Z",
-      "content": "Good find, James. The model's alpha decay is parameterized as τ = 120s / σ where σ is the assumed constant vol of 15%. With actual vol at 31%, the true half-life should be ~58s, but the model is still using 120s. Positions that should be exited at 60s are being held for 120s, catching the reversal."
+      "content": "Agree with James. Positions are being held too long for current vol levels. Worth checking the alpha decay parameters in the exec model — if they're calibrated to the old low-vol regime, that would explain why we're catching every reversal."
     }
   ],
   "jira_tickets": [
     {
       "source_id": "jira_AQC_367",
       "ticket_key": "AQC-367",
-      "summary": "VWAP-NQ-02 Sharpe degradation: execution model alpha decay misparameterized for high-vol regime",
+      "summary": "Investigate VWAP-NQ-02 performance degradation since June 1st",
       "status": "In Progress",
       "assignee": "james.liu@aqc.com",
       "priority": "High",
-      "created": "2026-06-15T10:45:00Z",
+      "created": "2026-06-15T09:45:00Z",
       "comments": [
-        {"author": "elena.volkov", "timestamp": "2026-06-15T10:50:00Z", "text": "This is a classic regime change failure. The model needs either adaptive alpha decay or regime-dependent retraining."},
-        {"author": "james.liu", "timestamp": "2026-06-15T11:15:00Z", "text": "Proposed fix: replace constant τ with realized vol estimate from the last 5-minute window. This makes alpha decay adaptive. Backtest shows Sharpe would have been 1.8 in the last 2 weeks with this change."}
+        {"author": "raj.patel", "timestamp": "2026-06-15T09:50:00Z", "text": "Win rate dropped from 58% to 31% since June 1. P&L impact is -$12K this week. Need root cause."},
+        {"author": "james.liu", "timestamp": "2026-06-15T10:45:00Z", "text": "Initial findings: market vol regime changed significantly. Model training data (Jan-May) was low-vol period. Exec model parameters may not account for current vol levels. Continuing investigation into alpha decay calibration."}
       ],
       "linked_issues": ["AQC-370"]
     }
@@ -86,8 +93,8 @@
     }
   ],
   "expert_answer": {
-    "text": "The VWAP strategy's Sharpe ratio dropped from 2.1 to 0.4 because the execution model was trained on low-volatility regime data (January–May 2026, average realized vol 14.2%) and could not adapt to the high-volatility regime that began June 1st (realized vol jumped to 31%). The model's alpha decay function uses a fixed half-life of τ = 120s / σ_assumed where σ_assumed is hardcoded to 15%. In the new high-vol regime, the true alpha half-life should be approximately 58 seconds (120 / 2.07), but the model continued holding positions for the full 120 seconds. This caused the strategy to hold through price reversals that now occur much faster, turning winning signals into losses. The win rate dropped from 58% to 31% because positions that would have been profitable in low-vol conditions were reversed before exit. Quant Research identified the issue through feature drift analysis and proposed replacing the constant volatility assumption with a 5-minute realized volatility estimate for adaptive alpha decay.",
-    "cited_sources": ["slack_msg_1", "slack_msg_3", "slack_msg_4", "jira_AQC_367", "wiki_vwap_model", "git_commit_99cc00", "git_commit_11dd22", "git_commit_33ee44"],
+    "text": "The VWAP strategy's performance deteriorated because the execution model was trained on low-volatility regime data (January–May 2026, average realized vol 14.2%) and could not adapt to the high-volatility regime that began June 1st (realized vol jumped to 31%). The model's alpha decay function uses a fixed half-life of τ = 120s / σ_assumed where σ_assumed is hardcoded to 15%. In the new high-vol regime, the true alpha half-life should be approximately 58 seconds (120 / 2.07), but the model continued holding positions for the full 120 seconds. This caused the strategy to hold through price reversals that now occur much faster, turning winning signals into losses. The win rate dropped from 58% to 31% because positions that would have been profitable in low-vol conditions were reversed before exit. Quant Research identified the issue through feature drift analysis and proposed replacing the constant volatility assumption with a 5-minute realized volatility estimate for adaptive alpha decay.",
+    "cited_sources": ["slack_msg_1", "slack_msg_2", "slack_msg_4", "slack_msg_5", "jira_AQC_367", "wiki_vwap_model", "git_commit_99cc00", "git_commit_11dd22", "git_commit_33ee44"],
     "root_cause": "VWAP execution model's alpha decay function assumed constant 15% volatility (trained Jan-May low-vol regime) and could not adapt to the June high-volatility regime, causing positions to be held too long and catch reversals"
   }
 }
