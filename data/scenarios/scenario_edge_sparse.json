@@ -1,0 +1,21 @@
+{
+  "scenario_id": "scenario_edge_sparse",
+  "question": "What is the Q4 revenue forecast for the Orbital platform?",
+  "slack_threads": [],
+  "jira_tickets": [],
+  "wiki_docs": [
+    {
+      "source_id": "wiki_general_info",
+      "title": "Orbital Platform Overview",
+      "author": "info@orbital.dev",
+      "last_modified": "2026-01-01T00:00:00Z",
+      "content": "The Orbital platform is a cloud-native service mesh for microservices orchestration. It was launched in 2024 and serves over 500 enterprise customers."
+    }
+  ],
+  "git_commits": [],
+  "expert_answer": {
+    "text": "There is no Q4 revenue forecast available in the organizational knowledge base. The retrieved documents only contain general platform information, not financial projections.",
+    "cited_sources": [],
+    "root_cause": "Financial data is not stored in the engineering knowledge base"
+  }
+}

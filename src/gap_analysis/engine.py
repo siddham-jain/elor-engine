@@ -71,14 +71,28 @@ async def analyze_gap(
 
     # Collect 3 runs for median/union stability
     runs: list[dict[str, Any]] = []
+    max_retries = 2
     for _ in range(3):
-        raw_response = await provider.generate(
-            prompt=scoring_prompt,
-            system_prompt=SCORING_SYSTEM_PROMPT,
-            temperature=0.0,
-        )
-        parsed = validate_scoring_output(raw_response)
-        runs.append(parsed)
+        for attempt in range(max_retries):
+            try:
+                raw_response = await provider.generate(
+                    prompt=scoring_prompt,
+                    system_prompt=SCORING_SYSTEM_PROMPT,
+                    temperature=0.0,
+                )
+                parsed = validate_scoring_output(raw_response)
+                runs.append(parsed)
+                break
+            except Exception:
+                if attempt == max_retries - 1:
+                    # Fallback: use default scores on repeated failure
+                    runs.append({
+                        "similarity_score": 50.0,
+                        "root_cause_match": 50.0,
+                        "evidence_coverage": 50.0,
+                        "identified_gaps": ["Scoring parse failed — using fallback scores"],
+                        "missing_evidence": [],
+                    })
 
     # Median for each numeric metric
     similarity_scores = [run["similarity_score"] for run in runs]

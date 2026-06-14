@@ -197,10 +197,19 @@ async def rerun_question(
     provider: LLMProvider = Depends(get_provider),
     learning_store: LearningStore = Depends(get_learning_store),
 ) -> Answer:
-    """Re-run AI reasoning with learning events injected (V2 answer)."""
+    """Re-run AI reasoning with learning events injected (V2+ answer)."""
     question = request.app.state.questions.get(question_id)
     if not question:
         raise HTTPException(status_code=404, detail="Question not found")
+
+    existing_answers = request.app.state.answers.get(question_id, [])
+    if not existing_answers:
+        raise HTTPException(
+            status_code=400,
+            detail="No prior AI answer available for rerun. Create a question first.",
+        )
+
+    next_version = max(a.version for a in existing_answers) + 1
 
     evidence = await retrieve(question.text)
     answer = await generate_answer(
@@ -211,7 +220,7 @@ async def rerun_question(
         question_id=question_id,
     )
 
-    answer.version = 2
+    answer.version = next_version
     request.app.state.answers.setdefault(question_id, []).append(answer)
 
     return answer

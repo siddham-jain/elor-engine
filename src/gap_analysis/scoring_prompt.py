@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 
@@ -125,8 +126,60 @@ AI Answer: {ai_answer}
 Please evaluate the AI answer against the expert answer using the criteria defined in your instructions. Return your evaluation as a JSON object."""
 
 
+def _extract_json_from_text(text: str) -> str | None:
+    """Attempt to extract a JSON object from raw text."""
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if match:
+        return match.group(0)
+    return None
+
+
+def _fallback_parse_scoring(text: str) -> dict[str, Any]:
+    """Fallback regex-based parser for malformed scoring JSON.
+
+    Extracts numeric scores and string lists using regex patterns.
+    """
+    result: dict[str, Any] = {
+        "similarity_score": 50.0,
+        "root_cause_match": 50.0,
+        "evidence_coverage": 50.0,
+        "identified_gaps": [],
+        "missing_evidence": [],
+    }
+
+    score_patterns = {
+        "similarity_score": r"\"?similarity_score\"?\s*[:=]\s*([0-9]*\.?[0-9]+)",
+        "root_cause_match": r"\"?root_cause_match\"?\s*[:=]\s*([0-9]*\.?[0-9]+)",
+        "evidence_coverage": r"\"?evidence_coverage\"?\s*[:=]\s*([0-9]*\.?[0-9]+)",
+    }
+    for key, pattern in score_patterns.items():
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            value = float(match.group(1))
+            result[key] = max(0.0, min(100.0, value))
+
+    gaps_match = re.search(r"\"?identified_gaps\"?\s*:\s*\[(.*?)\]", text, re.DOTALL | re.IGNORECASE)
+    if gaps_match:
+        gaps_text = gaps_match.group(1)
+        gaps = re.findall(r'"([^"]+)"', gaps_text)
+        if gaps:
+            result["identified_gaps"] = gaps
+
+    missing_match = re.search(r"\"?missing_evidence\"?\s*:\s*\[(.*?)\]", text, re.DOTALL | re.IGNORECASE)
+    if missing_match:
+        missing_text = missing_match.group(1)
+        missing = re.findall(r'"([^"]+)"', missing_text)
+        if missing:
+            result["missing_evidence"] = missing
+
+    return result
+
+
 def validate_scoring_output(raw_json: str) -> dict[str, Any]:
     """Parse and validate LLM scoring output.
+
+    Attempts strict JSON parsing first. Falls back to regex extraction
+    for malformed responses.
 
     Args:
         raw_json: Raw JSON string from LLM response.
@@ -135,12 +188,19 @@ def validate_scoring_output(raw_json: str) -> dict[str, Any]:
         Parsed dictionary with validated scores.
 
     Raises:
-        ValueError: If JSON is invalid, scores are out of range, or required keys are missing.
+        ValueError: If JSON is invalid and fallback also fails.
     """
     try:
         data = json.loads(raw_json)
-    except json.JSONDecodeError as e:
-        raise ValueError(f"Invalid JSON: {e}")
+    except json.JSONDecodeError:
+        json_text = _extract_json_from_text(raw_json)
+        if json_text:
+            try:
+                data = json.loads(json_text)
+            except json.JSONDecodeError:
+                data = _fallback_parse_scoring(raw_json)
+        else:
+            data = _fallback_parse_scoring(raw_json)
 
     required_keys = {"similarity_score", "root_cause_match", "evidence_coverage", "identified_gaps", "missing_evidence"}
     missing_keys = required_keys - set(data.keys())

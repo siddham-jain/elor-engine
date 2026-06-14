@@ -6,6 +6,8 @@ from abc import ABC, abstractmethod
 from typing import Any
 
 import httpx
+import json
+import openai
 
 
 class LLMProvider(ABC):
@@ -50,7 +52,7 @@ class OpenRouterProvider(LLMProvider):
         model: str = "openai/gpt-4o-mini",
         embedding_model: str = "openai/text-embedding-3-small",
     ) -> None:
-        self._client = httpx.AsyncOpenAI(
+        self._client = openai.AsyncOpenAI(
             api_key=api_key,
             base_url=base_url,
             http_client=httpx.AsyncClient(),
@@ -101,6 +103,22 @@ class MockProvider(LLMProvider):
     async def generate(
         self, prompt: str, system_prompt: str | None = None, temperature: float = 0.7
     ) -> str:
+        combined = (system_prompt or "") + " " + prompt
+        lower = combined.lower()
+        if "similarity_score" in lower or "root_cause_match" in lower or "evidence_coverage" in lower:
+            return json.dumps({
+                "similarity_score": 60,
+                "root_cause_match": 40,
+                "evidence_coverage": 70,
+                "identified_gaps": ["AI missed the migration rollback cause", "AI did not cite the wiki decision doc"],
+                "missing_evidence": ["wiki_arch_v2"]
+            })
+        if "migrate to the new database engine" in lower:
+            return (
+                "The evidence presents conflicting viewpoints. Some sources claim the new engine is "
+                "3x faster and reduces costs, while others report it failed stress testing and caused "
+                "data corruption. Given these contradictions, a phased parallel approach is the safest path."
+            )
         return self._responses["generate"]
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
