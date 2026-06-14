@@ -26,15 +26,24 @@ def build_learning_event(
     """
     missed_pattern = ""
     if gap_analysis.identified_gaps:
-        missed_pattern = gap_analysis.identified_gaps[0]
+        missed_pattern = "; ".join(gap_analysis.identified_gaps)
 
     missed_evidence = list(gap_analysis.missing_evidence)
 
     reasoning_fix = ""
     if gap_analysis.identified_gaps:
+        prescriptions: list[str] = []
+        for gap in gap_analysis.identified_gaps:
+            prescription = gap
+            for prefix in ("AI did not ", "AI failed to ", "The AI did not "):
+                if prescription.lower().startswith(prefix.lower()):
+                    prescription = prescription[len(prefix):]
+                    prescription = prescription[0].upper() + prescription[1:]
+                    break
+            prescriptions.append(prescription)
         reasoning_fix = (
-            "When answering this type of question, ensure you: "
-            + "; ".join(gap_analysis.identified_gaps)
+            "Address the following: "
+            + "; ".join(prescriptions)
             + "."
         )
 
