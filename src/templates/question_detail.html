@@ -42,16 +42,4 @@
   </form>
 {% endif %}
 </div>
-
-{% if gap_analysis and answers %}
-<div id="rerun-section">
-  <div class="mt-16">
-    <form hx-post="/api/questions/{{ question.id }}/rerun" hx-target="#rerun-result" hx-swap="innerHTML" hx-indicator="#rerun-spinner">
-      <button type="submit" class="btn btn-secondary">Rerun with Learning (V2)</button>
-      <span id="rerun-spinner" class="htmx-indicator"><span class="spinner"></span> Re-running with learning...</span>
-    </form>
-  </div>
-  <div id="rerun-result"></div>
-</div>
-{% endif %}
 {% endblock %}

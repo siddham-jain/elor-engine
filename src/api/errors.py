@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 
@@ -138,6 +138,24 @@ async def scoring_error_handler(
             "message": "Gap analysis scoring failed.",
             "detail": exc.message,
         },
+    )
+
+
+async def http_exception_handler(
+    request: Request, exc: HTTPException
+) -> HTMLResponse | JSONResponse:
+    """Handle FastAPI HTTPException with HTML for HTMX requests."""
+    if _is_htmx(request):
+        return HTMLResponse(
+            status_code=exc.status_code,
+            content=_error_html(
+                f"Error {exc.status_code}",
+                str(exc.detail) if exc.detail else "An error occurred.",
+            ),
+        )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": f"HTTP{exc.status_code}", "message": str(exc.detail) if exc.detail else None},
     )
 
 

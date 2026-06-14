@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+from src.reasoning.engine import generate_answer, parse_reasoning_response
 from src.reasoning.providers import LLMProvider, MockProvider, OpenRouterProvider
 
-__all__ = ["LLMProvider", "MockProvider", "OpenRouterProvider", "get_provider"]
+__all__ = [
+    "LLMProvider",
+    "MockProvider",
+    "OpenRouterProvider",
+    "get_provider",
+    "generate_answer",
+    "parse_reasoning_response",
+]
 
 
 def get_provider() -> LLMProvider:

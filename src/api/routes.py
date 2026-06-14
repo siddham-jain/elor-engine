@@ -162,11 +162,13 @@ async def create_question(
     request.app.state.answers.setdefault(qid, []).append(answer)
 
     if _is_htmx(request):
-        return templates.TemplateResponse(
+        response = templates.TemplateResponse(
             request,
             "answer_card.html",
-            {"answer": answer},
+            {"answer": answer, "question": question},
         )
+        response.headers["HX-Trigger"] = "questionAdded"
+        return response
 
     return QuestionAnswerResponse(question=question, answer=answer)
 

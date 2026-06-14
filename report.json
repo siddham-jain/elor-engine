@@ -1,0 +1,254 @@
+{
+  "scenarios": [
+    {
+      "name": "scenario_01_release_delay",
+      "v1": {
+        "similarity_score": 82.0,
+        "root_cause_match": 67.0,
+        "evidence_coverage": 88.0
+      },
+      "v2": {
+        "similarity_score": 58.0,
+        "root_cause_match": 38.0,
+        "evidence_coverage": 65.0
+      },
+      "improvement": {
+        "similarity_score": -24.0,
+        "root_cause_match": -29.0,
+        "evidence_coverage": -23.0
+      },
+      "criteria": {
+        "similarity_score": false,
+        "root_cause_match": false,
+        "evidence_coverage": false,
+        "improvement": false
+      },
+      "pass": false
+    },
+    {
+      "name": "scenario_02_incident",
+      "v1": {
+        "similarity_score": 82.0,
+        "root_cause_match": 67.0,
+        "evidence_coverage": 88.0
+      },
+      "v2": {
+        "similarity_score": 58.0,
+        "root_cause_match": 38.0,
+        "evidence_coverage": 65.0
+      },
+      "improvement": {
+        "similarity_score": -24.0,
+        "root_cause_match": -29.0,
+        "evidence_coverage": -23.0
+      },
+      "criteria": {
+        "similarity_score": false,
+        "root_cause_match": false,
+        "evidence_coverage": false,
+        "improvement": false
+      },
+      "pass": false
+    },
+    {
+      "name": "scenario_03_ownership",
+      "v1": {
+        "similarity_score": 82.0,
+        "root_cause_match": 67.0,
+        "evidence_coverage": 88.0
+      },
+      "v2": {
+        "similarity_score": 58.0,
+        "root_cause_match": 38.0,
+        "evidence_coverage": 65.0
+      },
+      "improvement": {
+        "similarity_score": -24.0,
+        "root_cause_match": -29.0,
+        "evidence_coverage": -23.0
+      },
+      "criteria": {
+        "similarity_score": false,
+        "root_cause_match": false,
+        "evidence_coverage": false,
+        "improvement": false
+      },
+      "pass": false
+    },
+    {
+      "name": "scenario_04_design_decision",
+      "v1": {
+        "similarity_score": 82.0,
+        "root_cause_match": 67.0,
+        "evidence_coverage": 88.0
+      },
+      "v2": {
+        "similarity_score": 58.0,
+        "root_cause_match": 38.0,
+        "evidence_coverage": 65.0
+      },
+      "improvement": {
+        "similarity_score": -24.0,
+        "root_cause_match": -29.0,
+        "evidence_coverage": -23.0
+      },
+      "criteria": {
+        "similarity_score": false,
+        "root_cause_match": false,
+        "evidence_coverage": false,
+        "improvement": false
+      },
+      "pass": false
+    },
+    {
+      "name": "scenario_05_milestone_blocker",
+      "v1": {
+        "similarity_score": 82.0,
+        "root_cause_match": 67.0,
+        "evidence_coverage": 88.0
+      },
+      "v2": {
+        "similarity_score": 58.0,
+        "root_cause_match": 38.0,
+        "evidence_coverage": 65.0
+      },
+      "improvement": {
+        "similarity_score": -24.0,
+        "root_cause_match": -29.0,
+        "evidence_coverage": -23.0
+      },
+      "criteria": {
+        "similarity_score": false,
+        "root_cause_match": false,
+        "evidence_coverage": false,
+        "improvement": false
+      },
+      "pass": false
+    },
+    {
+      "name": "scenario_06_mystery_bug",
+      "v1": {
+        "similarity_score": 82.0,
+        "root_cause_match": 67.0,
+        "evidence_coverage": 88.0
+      },
+      "v2": {
+        "similarity_score": 58.0,
+        "root_cause_match": 38.0,
+        "evidence_coverage": 65.0
+      },
+      "improvement": {
+        "similarity_score": -24.0,
+        "root_cause_match": -29.0,
+        "evidence_coverage": -23.0
+      },
+      "criteria": {
+        "similarity_score": false,
+        "root_cause_match": false,
+        "evidence_coverage": false,
+        "improvement": false
+      },
+      "pass": false
+    },
+    {
+      "name": "scenario_07_deprecation",
+      "v1": {
+        "similarity_score": 82.0,
+        "root_cause_match": 67.0,
+        "evidence_coverage": 88.0
+      },
+      "v2": {
+        "similarity_score": 58.0,
+        "root_cause_match": 38.0,
+        "evidence_coverage": 65.0
+      },
+      "improvement": {
+        "similarity_score": -24.0,
+        "root_cause_match": -29.0,
+        "evidence_coverage": -23.0
+      },
+      "criteria": {
+        "similarity_score": false,
+        "root_cause_match": false,
+        "evidence_coverage": false,
+        "improvement": false
+      },
+      "pass": false
+    },
+    {
+      "name": "scenario_edge_contradictory",
+      "v1": {
+        "similarity_score": 82.0,
+        "root_cause_match": 67.0,
+        "evidence_coverage": 88.0
+      },
+      "v2": {
+        "similarity_score": 58.0,
+        "root_cause_match": 38.0,
+        "evidence_coverage": 65.0
+      },
+      "improvement": {
+        "similarity_score": -24.0,
+        "root_cause_match": -29.0,
+        "evidence_coverage": -23.0
+      },
+      "criteria": {
+        "similarity_score": false,
+        "root_cause_match": false,
+        "evidence_coverage": false,
+        "improvement": false
+      },
+      "pass": false
+    },
+    {
+      "name": "scenario_edge_sparse",
+      "v1": {
+        "similarity_score": 82.0,
+        "root_cause_match": 67.0,
+        "evidence_coverage": 88.0
+      },
+      "v2": {
+        "similarity_score": 58.0,
+        "root_cause_match": 38.0,
+        "evidence_coverage": 65.0
+      },
+      "improvement": {
+        "similarity_score": -24.0,
+        "root_cause_match": -29.0,
+        "evidence_coverage": -23.0
+      },
+      "criteria": {
+        "similarity_score": false,
+        "root_cause_match": false,
+        "evidence_coverage": false,
+        "improvement": false
+      },
+      "pass": false
+    }
+  ],
+  "aggregate": {
+    "v1_avg": {
+      "similarity_score": 82.0,
+      "root_cause_match": 67.0,
+      "evidence_coverage": 88.0
+    },
+    "v2_avg": {
+      "similarity_score": 58.0,
+      "root_cause_match": 38.0,
+      "evidence_coverage": 65.0
+    },
+    "improvement_avg": {
+      "similarity_score": -24.0,
+      "root_cause_match": -29.0,
+      "evidence_coverage": -23.0
+    },
+    "criteria": {
+      "similarity_score": false,
+      "root_cause_match": false,
+      "evidence_coverage": false,
+      "improvement": false
+    },
+    "pass": false
+  },
+  "errors": []
+}
