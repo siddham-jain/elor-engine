@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Questions</h1>
 
-<form hx-post="/api/questions" hx-target="#answer-card" hx-swap="innerHTML" hx-on::after-request="this.reset()">
+<form hx-post="/api/questions" hx-target="#answer-card" hx-swap="innerHTML" hx-indicator="#question-spinner" hx-on::after-request="this.reset()">
   <div class="card">
     <label for="question-text">Ask a question</label>
     <textarea id="question-text" name="question" placeholder="e.g. Why was release v2.3 delayed?" required></textarea>
@@ -16,13 +16,17 @@
         <option value="git">Git</option>
       </select>
       <button type="submit">Submit Question</button>
+      <span id="question-spinner" class="htmx-indicator"><span class="spinner"></span> Thinking...</span>
     </div>
   </div>
 </form>
 
 <div id="answer-card"></div>
 
+<div id="question-error" class="error-msg" style="display:none;"></div>
+
 <h2>Question Feed</h2>
+<div hx-get="/api/questions/feed" hx-trigger="load, questionAdded from:body" id="question-feed">
 {% if questions %}
   {% for q in questions %}
   <div class="card">
@@ -36,6 +40,7 @@
   </div>
   {% endfor %}
 {% else %}
-  <p class="empty">No questions yet. Submit one above to get started.</p>
+  <p class="empty">No questions yet. Ask one above!</p>
 {% endif %}
+</div>
 {% endblock %}

@@ -3,22 +3,22 @@
 
   <div class="mb-8">
     <div class="score">Similarity: {{ "%.1f"|format(gap_analysis.similarity_score) }}%</div>
-    <div class="progress-bar">
-      <div class="progress-bar-fill" style="width: {{ gap_analysis.similarity_score }}%;"></div>
+    <div class="progress">
+      <div class="progress-fill {% if gap_analysis.similarity_score >= 70 %}progress-fill-good{% elif gap_analysis.similarity_score >= 40 %}progress-fill-medium{% else %}progress-fill-low{% endif %}" style="width: {{ gap_analysis.similarity_score }}%;"></div>
     </div>
   </div>
 
   <div class="mb-8">
     <div class="score">Root Cause Match: {{ "%.1f"|format(gap_analysis.root_cause_match) }}%</div>
-    <div class="progress-bar">
-      <div class="progress-bar-fill" style="width: {{ gap_analysis.root_cause_match }}%;"></div>
+    <div class="progress">
+      <div class="progress-fill {% if gap_analysis.root_cause_match >= 65 %}progress-fill-good{% elif gap_analysis.root_cause_match >= 35 %}progress-fill-medium{% else %}progress-fill-low{% endif %}" style="width: {{ gap_analysis.root_cause_match }}%;"></div>
     </div>
   </div>
 
   <div class="mb-8">
     <div class="score">Evidence Coverage: {{ "%.1f"|format(gap_analysis.evidence_coverage) }}%</div>
-    <div class="progress-bar">
-      <div class="progress-bar-fill" style="width: {{ gap_analysis.evidence_coverage }}%;"></div>
+    <div class="progress">
+      <div class="progress-fill {% if gap_analysis.evidence_coverage >= 80 %}progress-fill-good{% elif gap_analysis.evidence_coverage >= 50 %}progress-fill-medium{% else %}progress-fill-low{% endif %}" style="width: {{ gap_analysis.evidence_coverage }}%;"></div>
     </div>
   </div>
 
@@ -45,8 +45,10 @@
   {% endif %}
 
   <div class="mt-16">
-    <form hx-post="/api/questions/{{ question.id }}/rerun" hx-target="#rerun-result" hx-swap="innerHTML">
+    <form hx-post="/api/questions/{{ question.id }}/rerun" hx-target="#rerun-result" hx-swap="innerHTML" hx-indicator="#rerun-spinner">
       <button type="submit" class="btn">Rerun with Learning</button>
+      <span id="rerun-spinner" class="htmx-indicator"><span class="spinner"></span> Re-running with learning...</span>
     </form>
   </div>
+  <div id="rerun-result"></div>
 </div>

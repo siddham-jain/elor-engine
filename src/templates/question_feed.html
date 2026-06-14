@@ -1,0 +1,15 @@
+{% if questions %}
+{% for q in questions %}
+<div class="card">
+  <div class="flex-between">
+    <div>
+      <a href="/questions/{{ q.id }}" style="text-decoration:none; color:#1a1a2e; font-weight:600;">{{ q.text }}</a>
+    </div>
+    <span class="badge badge-{{ q.source }}">{{ q.source }}</span>
+  </div>
+  <div style="font-size:12px; color:#888; margin-top:4px;">{{ q.id }} &middot; {{ q.timestamp.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+</div>
+{% endfor %}
+{% else %}
+<p class="empty">No questions yet. Ask one above!</p>
+{% endif %}

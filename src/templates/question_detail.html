@@ -13,60 +13,44 @@
 
 {% if answers %}
   {% for answer in answers %}
-  <div class="card">
-    <div class="card-header">AI Answer V{{ answer.version }}</div>
-    <p>{{ answer.text }}</p>
-
-    <div class="mt-16">
-      <h3>Reasoning Trace</h3>
-      {% for step in answer.reasoning_trace %}
-      <div class="step">
-        <span class="step-num">Step {{ step.step_number }}:</span> {{ step.description }}
-        <div class="step-conclusion">{{ step.intermediate_conclusion }}</div>
-      </div>
-      {% endfor %}
-    </div>
-
-    {% if answer.evidence_used %}
-    <div class="mt-16">
-      <h3>Evidence</h3>
-      {% for ev in answer.evidence_used %}
-        <span class="badge badge-{{ ev.source_type }}">{{ ev.source_type }}: {{ ev.source_id }}</span>
-      {% endfor %}
-    </div>
-    {% endif %}
-
-    <div class="mt-8 confidence">Confidence: {{ "%.0f"|format(answer.confidence * 100) }}%</div>
+  <div id="answer-{{ answer.version }}">
+    {% include "answer_card.html" %}
   </div>
   {% endfor %}
 {% else %}
-  <p class="empty">No AI answers yet.</p>
+  <p class="empty">No AI answers yet. The system is processing your question...</p>
 {% endif %}
 
+<div id="expert-section">
 {% if gap_analysis %}
+  {% with question=question %}
   {% include "gap_analysis.html" %}
-{% endif %}
-
-<h2>Provide Expert Answer</h2>
-<form hx-post="/api/questions/{{ question.id }}/human-answer" hx-target="#gap-result" hx-swap="innerHTML">
-  <div class="card">
-    <label for="expert-text">Expert answer</label>
-    <textarea id="expert-text" name="text" placeholder="Provide the ground-truth answer..." required></textarea>
-    <label for="cited-sources" class="mt-8">Cited sources (comma-separated IDs)</label>
-    <input id="cited-sources" name="cited_sources" placeholder="e.g. slack_msg_1, wiki_arch_v2">
-    <div class="mt-8">
-      <button type="submit">Submit Expert Answer</button>
+  {% endwith %}
+{% else %}
+  <h2>Provide Expert Answer</h2>
+  <form hx-post="/api/questions/{{ question.id }}/human-answer" hx-target="#expert-section" hx-swap="innerHTML" hx-indicator="#expert-spinner">
+    <div class="card">
+      <label for="expert-text">Expert answer</label>
+      <textarea id="expert-text" name="text" placeholder="Provide the ground-truth answer..." required></textarea>
+      <label for="cited-sources" class="mt-8">Cited sources (comma-separated IDs)</label>
+      <input id="cited-sources" name="cited_sources" placeholder="e.g. slack_msg_1, wiki_arch_v2">
+      <div class="mt-8" style="display:flex; align-items:center; gap:12px;">
+        <button type="submit">Submit Expert Answer</button>
+        <span id="expert-spinner" class="htmx-indicator"><span class="spinner"></span> Analyzing...</span>
+      </div>
     </div>
-  </div>
-</form>
-
-<div id="gap-result"></div>
-
-{% if answers %}
-<div class="mt-16">
-  <form hx-post="/api/questions/{{ question.id }}/rerun" hx-target="#rerun-result" hx-swap="innerHTML">
-    <button type="submit" class="btn btn-secondary">Rerun with Learning (V2)</button>
   </form>
+{% endif %}
+</div>
+
+{% if gap_analysis and answers %}
+<div id="rerun-section">
+  <div class="mt-16">
+    <form hx-post="/api/questions/{{ question.id }}/rerun" hx-target="#rerun-result" hx-swap="innerHTML" hx-indicator="#rerun-spinner">
+      <button type="submit" class="btn btn-secondary">Rerun with Learning (V2)</button>
+      <span id="rerun-spinner" class="htmx-indicator"><span class="spinner"></span> Re-running with learning...</span>
+    </form>
+  </div>
   <div id="rerun-result"></div>
 </div>
 {% endif %}

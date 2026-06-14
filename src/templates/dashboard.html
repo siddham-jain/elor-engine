@@ -34,19 +34,19 @@
         <td><a href="/questions/{{ q.id }}" style="text-decoration:none; color:#1a1a2e;">{{ q.text[:50] }}{% if q.text|length > 50 %}...{% endif %}</a></td>
         {% set v1 = per_question[q.id].get('v1') %}
         {% set v2 = per_question[q.id].get('v2') %}
-        <td>{{ "%.1f"|format(v1.similarity_score) if v1 else "—" }}</td>
-        <td>{{ "%.1f"|format(v1.root_cause_match) if v1 else "—" }}</td>
-        <td>{{ "%.1f"|format(v1.evidence_coverage) if v1 else "—" }}</td>
-        <td>{{ "%.1f"|format(v2.similarity_score) if v2 else "—" }}</td>
-        <td>{{ "%.1f"|format(v2.root_cause_match) if v2 else "—" }}</td>
-        <td>{{ "%.1f"|format(v2.evidence_coverage) if v2 else "—" }}</td>
+        <td>{% if v1 %}<span class="{% if v1.similarity_score >= 70 %}pass{% elif v1.similarity_score >= 40 %}{% else %}fail{% endif %}">{{ "%.1f"|format(v1.similarity_score) }}</span>{% else %}&mdash;{% endif %}</td>
+        <td>{% if v1 %}<span class="{% if v1.root_cause_match >= 65 %}pass{% elif v1.root_cause_match >= 35 %}{% else %}fail{% endif %}">{{ "%.1f"|format(v1.root_cause_match) }}</span>{% else %}&mdash;{% endif %}</td>
+        <td>{% if v1 %}<span class="{% if v1.evidence_coverage >= 80 %}pass{% elif v1.evidence_coverage >= 50 %}{% else %}fail{% endif %}">{{ "%.1f"|format(v1.evidence_coverage) }}</span>{% else %}&mdash;{% endif %}</td>
+        <td>{% if v2 %}<span class="{% if v2.similarity_score >= 70 %}pass{% elif v2.similarity_score >= 40 %}{% else %}fail{% endif %}">{{ "%.1f"|format(v2.similarity_score) }}</span>{% else %}&mdash;{% endif %}</td>
+        <td>{% if v2 %}<span class="{% if v2.root_cause_match >= 65 %}pass{% elif v2.root_cause_match >= 35 %}{% else %}fail{% endif %}">{{ "%.1f"|format(v2.root_cause_match) }}</span>{% else %}&mdash;{% endif %}</td>
+        <td>{% if v2 %}<span class="{% if v2.evidence_coverage >= 80 %}pass{% elif v2.evidence_coverage >= 50 %}{% else %}fail{% endif %}">{{ "%.1f"|format(v2.evidence_coverage) }}</span>{% else %}&mdash;{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 {% else %}
-<p class="empty">No questions yet.</p>
+<p class="empty">No questions yet. Ask one above!</p>
 {% endif %}
 
 <h2>Learning Trend</h2>
@@ -63,21 +63,21 @@
     <tbody>
       <tr>
         <td>Similarity</td>
-        <td>{{ "%.1f"|format(data.average_similarity_v1) if data.average_similarity_v1 is not none else "—" }}</td>
-        <td>{{ "%.1f"|format(data.average_similarity_v2) if data.average_similarity_v2 is not none else "—" }}</td>
-        <td>{{ "%.1f"|format(data.improvement_similarity) if data.improvement_similarity is not none else "—" }}</td>
+        <td>{{ "%.1f"|format(data.average_similarity_v1) if data.average_similarity_v1 is not none else "&mdash;" }}</td>
+        <td>{{ "%.1f"|format(data.average_similarity_v2) if data.average_similarity_v2 is not none else "&mdash;" }}</td>
+        <td>{% if data.improvement_similarity is not none %}<span class="{% if data.improvement_similarity >= 0 %}pass{% else %}fail{% endif %}">{{ "%+.1f"|format(data.improvement_similarity) }}{% else %}&mdash;{% endif %}</span></td>
       </tr>
       <tr>
         <td>Root Cause Match</td>
-        <td>{{ "%.1f"|format(data.average_root_cause_v1) if data.average_root_cause_v1 is not none else "—" }}</td>
-        <td>{{ "%.1f"|format(data.average_root_cause_v2) if data.average_root_cause_v2 is not none else "—" }}</td>
-        <td>{{ "%.1f"|format(data.improvement_root_cause) if data.improvement_root_cause is not none else "—" }}</td>
+        <td>{{ "%.1f"|format(data.average_root_cause_v1) if data.average_root_cause_v1 is not none else "&mdash;" }}</td>
+        <td>{{ "%.1f"|format(data.average_root_cause_v2) if data.average_root_cause_v2 is not none else "&mdash;" }}</td>
+        <td>{% if data.improvement_root_cause is not none %}<span class="{% if data.improvement_root_cause >= 0 %}pass{% else %}fail{% endif %}">{{ "%+.1f"|format(data.improvement_root_cause) }}{% else %}&mdash;{% endif %}</span></td>
       </tr>
       <tr>
         <td>Evidence Coverage</td>
-        <td>{{ "%.1f"|format(data.average_evidence_v1) if data.average_evidence_v1 is not none else "—" }}</td>
-        <td>{{ "%.1f"|format(data.average_evidence_v2) if data.average_evidence_v2 is not none else "—" }}</td>
-        <td>{{ "%.1f"|format(data.improvement_evidence) if data.improvement_evidence is not none else "—" }}</td>
+        <td>{{ "%.1f"|format(data.average_evidence_v1) if data.average_evidence_v1 is not none else "&mdash;" }}</td>
+        <td>{{ "%.1f"|format(data.average_evidence_v2) if data.average_evidence_v2 is not none else "&mdash;" }}</td>
+        <td>{% if data.improvement_evidence is not none %}<span class="{% if data.improvement_evidence >= 0 %}pass{% else %}fail{% endif %}">{{ "%+.1f"|format(data.improvement_evidence) }}{% else %}&mdash;{% endif %}</span></td>
       </tr>
     </tbody>
   </table>
@@ -100,28 +100,32 @@
       <tr>
         <td>Similarity</td>
         <td>70%</td>
-        <td>{{ "%.1f"|format(data.average_similarity_v1) if data.average_similarity_v1 is not none else "—" }}</td>
-        <td>{{ "%.1f"|format(data.average_similarity_v2) if data.average_similarity_v2 is not none else "—" }}</td>
-        <td>{% if data.average_similarity_v1 is not none %}{% if data.average_similarity_v1 >= 70 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}—{% endif %}</td>
-        <td>{% if data.average_similarity_v2 is not none %}{% if data.average_similarity_v2 >= 70 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}—{% endif %}</td>
+        <td>{{ "%.1f"|format(data.average_similarity_v1) if data.average_similarity_v1 is not none else "&mdash;" }}</td>
+        <td>{{ "%.1f"|format(data.average_similarity_v2) if data.average_similarity_v2 is not none else "&mdash;" }}</td>
+        <td>{% if data.average_similarity_v1 is not none %}{% if data.average_similarity_v1 >= 70 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}&mdash;{% endif %}</td>
+        <td>{% if data.average_similarity_v2 is not none %}{% if data.average_similarity_v2 >= 70 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}&mdash;{% endif %}</td>
       </tr>
       <tr>
         <td>Root Cause Match</td>
         <td>65%</td>
-        <td>{{ "%.1f"|format(data.average_root_cause_v1) if data.average_root_cause_v1 is not none else "—" }}</td>
-        <td>{{ "%.1f"|format(data.average_root_cause_v2) if data.average_root_cause_v2 is not none else "—" }}</td>
-        <td>{% if data.average_root_cause_v1 is not none %}{% if data.average_root_cause_v1 >= 65 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}—{% endif %}</td>
-        <td>{% if data.average_root_cause_v2 is not none %}{% if data.average_root_cause_v2 >= 65 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}—{% endif %}</td>
+        <td>{{ "%.1f"|format(data.average_root_cause_v1) if data.average_root_cause_v1 is not none else "&mdash;" }}</td>
+        <td>{{ "%.1f"|format(data.average_root_cause_v2) if data.average_root_cause_v2 is not none else "&mdash;" }}</td>
+        <td>{% if data.average_root_cause_v1 is not none %}{% if data.average_root_cause_v1 >= 65 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}&mdash;{% endif %}</td>
+        <td>{% if data.average_root_cause_v2 is not none %}{% if data.average_root_cause_v2 >= 65 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}&mdash;{% endif %}</td>
       </tr>
       <tr>
         <td>Evidence Coverage</td>
         <td>80%</td>
-        <td>{{ "%.1f"|format(data.average_evidence_v1) if data.average_evidence_v1 is not none else "—" }}</td>
-        <td>{{ "%.1f"|format(data.average_evidence_v2) if data.average_evidence_v2 is not none else "—" }}</td>
-        <td>{% if data.average_evidence_v1 is not none %}{% if data.average_evidence_v1 >= 80 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}—{% endif %}</td>
-        <td>{% if data.average_evidence_v2 is not none %}{% if data.average_evidence_v2 >= 80 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}—{% endif %}</td>
+        <td>{{ "%.1f"|format(data.average_evidence_v1) if data.average_evidence_v1 is not none else "&mdash;" }}</td>
+        <td>{{ "%.1f"|format(data.average_evidence_v2) if data.average_evidence_v2 is not none else "&mdash;" }}</td>
+        <td>{% if data.average_evidence_v1 is not none %}{% if data.average_evidence_v1 >= 80 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}&mdash;{% endif %}</td>
+        <td>{% if data.average_evidence_v2 is not none %}{% if data.average_evidence_v2 >= 80 %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}{% else %}&mdash;{% endif %}</td>
       </tr>
     </tbody>
   </table>
 </div>
+
+{% if not questions %}
+<p class="empty">No gap analysis available. Submit an expert answer first.</p>
+{% endif %}
 {% endblock %}

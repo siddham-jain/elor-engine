@@ -81,13 +81,67 @@ class HealthResponse(BaseModel):
     status: str
 
 
-@router.post("/api/questions", response_model=QuestionAnswerResponse)
+def _is_htmx(request: Request) -> bool:
+    """Check if the request comes from HTMX."""
+    return request.headers.get("HX-Request") == "true"
+
+
+def _build_dashboard_data(request: Request) -> DashboardDataResponse:
+    """Compute aggregate dashboard metrics from app state."""
+    metrics = request.app.state.metrics
+
+    v1_metrics: list[Metrics] = []
+    v2_metrics: list[Metrics] = []
+    for mlist in metrics.values():
+        for m in mlist:
+            if m.version == 1:
+                v1_metrics.append(m)
+            elif m.version == 2:
+                v2_metrics.append(m)
+
+    def avg(values: list[float]) -> float | None:
+        return sum(values) / len(values) if values else None
+
+    avg_sim_v1 = avg([m.similarity_score for m in v1_metrics])
+    avg_rc_v1 = avg([m.root_cause_match for m in v1_metrics])
+    avg_ev_v1 = avg([m.evidence_coverage for m in v1_metrics])
+    avg_sim_v2 = avg([m.similarity_score for m in v2_metrics])
+    avg_rc_v2 = avg([m.root_cause_match for m in v2_metrics])
+    avg_ev_v2 = avg([m.evidence_coverage for m in v2_metrics])
+
+    return DashboardDataResponse(
+        total_questions=len(request.app.state.questions),
+        total_answers=sum(len(a) for a in request.app.state.answers.values()),
+        total_human_answers=len(request.app.state.human_answers),
+        total_gap_analyses=sum(len(g) for g in request.app.state.gap_analyses.values()),
+        average_similarity_v1=avg_sim_v1,
+        average_root_cause_v1=avg_rc_v1,
+        average_evidence_v1=avg_ev_v1,
+        average_similarity_v2=avg_sim_v2,
+        average_root_cause_v2=avg_rc_v2,
+        average_evidence_v2=avg_ev_v2,
+        improvement_similarity=(avg_sim_v2 - avg_sim_v1)
+        if avg_sim_v1 is not None and avg_sim_v2 is not None
+        else None,
+        improvement_root_cause=(avg_rc_v2 - avg_rc_v1)
+        if avg_rc_v1 is not None and avg_rc_v2 is not None
+        else None,
+        improvement_evidence=(avg_ev_v2 - avg_ev_v1)
+        if avg_ev_v1 is not None and avg_ev_v2 is not None
+        else None,
+    )
+
+
+@router.post("/api/questions", response_model=None)
 async def create_question(
     payload: CreateQuestionRequest,
     request: Request,
     provider: LLMProvider = Depends(get_provider),
-) -> QuestionAnswerResponse:
-    """Accept a question, run retrieval + reasoning, and return the AI answer."""
+):
+    """Accept a question, run retrieval + reasoning, and return the AI answer.
+
+    Returns HTML partial for HTMX requests, JSON otherwise.
+    """
     qid = f"q_{uuid.uuid4().hex[:8]}"
     question = Question(
         id=qid,
@@ -107,6 +161,13 @@ async def create_question(
 
     request.app.state.answers.setdefault(qid, []).append(answer)
 
+    if _is_htmx(request):
+        return templates.TemplateResponse(
+            request,
+            "answer_card.html",
+            {"answer": answer},
+        )
+
     return QuestionAnswerResponse(question=question, answer=answer)
 
 
@@ -114,6 +175,17 @@ async def create_question(
 async def list_questions(request: Request) -> list[Question]:
     """List all submitted questions."""
     return list(request.app.state.questions.values())
+
+
+@router.get("/api/questions/feed", response_class=HTMLResponse)
+async def question_feed(request: Request) -> HTMLResponse:
+    """Render the question list partial for HTMX refresh."""
+    questions = list(request.app.state.questions.values())
+    return templates.TemplateResponse(
+        request,
+        "question_feed.html",
+        {"questions": questions},
+    )
 
 
 @router.get("/api/questions/{question_id}", response_model=QuestionDetailResponse)
@@ -131,7 +203,7 @@ async def get_question_detail(
 
 @router.post(
     "/api/questions/{question_id}/human-answer",
-    response_model=GapAnalysis,
+    response_model=None,
 )
 async def submit_human_answer(
     question_id: str,
@@ -139,8 +211,11 @@ async def submit_human_answer(
     request: Request,
     provider: LLMProvider = Depends(get_provider),
     learning_store: LearningStore = Depends(get_learning_store),
-) -> GapAnalysis:
-    """Store a human answer, run gap analysis, and capture a learning event."""
+):
+    """Store a human answer, run gap analysis, and capture a learning event.
+
+    Returns HTML partial for HTMX requests, JSON otherwise.
+    """
     question = request.app.state.questions.get(question_id)
     if not question:
         raise HTTPException(status_code=404, detail="Question not found")
@@ -187,17 +262,27 @@ async def submit_human_answer(
     event = build_learning_event(question_id, gap)
     learning_store.add_event(event)
 
+    if _is_htmx(request):
+        return templates.TemplateResponse(
+            request,
+            "gap_analysis.html",
+            {"gap_analysis": gap, "question": question},
+        )
+
     return gap
 
 
-@router.post("/api/questions/{question_id}/rerun", response_model=Answer)
+@router.post("/api/questions/{question_id}/rerun", response_model=None)
 async def rerun_question(
     question_id: str,
     request: Request,
     provider: LLMProvider = Depends(get_provider),
     learning_store: LearningStore = Depends(get_learning_store),
-) -> Answer:
-    """Re-run AI reasoning with learning events injected (V2+ answer)."""
+):
+    """Re-run AI reasoning with learning events injected (V2+ answer).
+
+    Returns HTML partial for HTMX requests, JSON otherwise.
+    """
     question = request.app.state.questions.get(question_id)
     if not question:
         raise HTTPException(status_code=404, detail="Question not found")
@@ -223,6 +308,13 @@ async def rerun_question(
     answer.version = next_version
     request.app.state.answers.setdefault(question_id, []).append(answer)
 
+    if _is_htmx(request):
+        return templates.TemplateResponse(
+            request,
+            "answer_card.html",
+            {"answer": answer},
+        )
+
     return answer
 
 
@@ -241,58 +333,7 @@ async def get_question_metrics(
 @router.get("/api/dashboard/data", response_model=DashboardDataResponse)
 async def get_dashboard_data(request: Request) -> DashboardDataResponse:
     """Return aggregate metrics across all questions."""
-    questions = request.app.state.questions
-    answers = request.app.state.answers
-    human_answers = request.app.state.human_answers
-    gap_analyses = request.app.state.gap_analyses
-    metrics = request.app.state.metrics
-
-    total_questions = len(questions)
-    total_answers = sum(len(a) for a in answers.values())
-    total_human_answers = len(human_answers)
-    total_gap_analyses = sum(len(g) for g in gap_analyses.values())
-
-    v1_metrics: list[Metrics] = []
-    v2_metrics: list[Metrics] = []
-    for mlist in metrics.values():
-        for m in mlist:
-            if m.version == 1:
-                v1_metrics.append(m)
-            elif m.version == 2:
-                v2_metrics.append(m)
-
-    def avg(values: list[float]) -> float | None:
-        return sum(values) / len(values) if values else None
-
-    avg_sim_v1 = avg([m.similarity_score for m in v1_metrics])
-    avg_rc_v1 = avg([m.root_cause_match for m in v1_metrics])
-    avg_ev_v1 = avg([m.evidence_coverage for m in v1_metrics])
-
-    avg_sim_v2 = avg([m.similarity_score for m in v2_metrics])
-    avg_rc_v2 = avg([m.root_cause_match for m in v2_metrics])
-    avg_ev_v2 = avg([m.evidence_coverage for m in v2_metrics])
-
-    return DashboardDataResponse(
-        total_questions=total_questions,
-        total_answers=total_answers,
-        total_human_answers=total_human_answers,
-        total_gap_analyses=total_gap_analyses,
-        average_similarity_v1=avg_sim_v1,
-        average_root_cause_v1=avg_rc_v1,
-        average_evidence_v1=avg_ev_v1,
-        average_similarity_v2=avg_sim_v2,
-        average_root_cause_v2=avg_rc_v2,
-        average_evidence_v2=avg_ev_v2,
-        improvement_similarity=(avg_sim_v2 - avg_sim_v1)
-        if avg_sim_v1 is not None and avg_sim_v2 is not None
-        else None,
-        improvement_root_cause=(avg_rc_v2 - avg_rc_v1)
-        if avg_rc_v1 is not None and avg_rc_v2 is not None
-        else None,
-        improvement_evidence=(avg_ev_v2 - avg_ev_v1)
-        if avg_ev_v1 is not None and avg_ev_v2 is not None
-        else None,
-    )
+    return _build_dashboard_data(request)
 
 
 @router.post("/api/ingest")
@@ -312,14 +353,18 @@ async def health_check() -> HealthResponse:
 async def home_page(request: Request) -> HTMLResponse:
     """Render the question feed home page."""
     questions = list(request.app.state.questions.values())
-    return templates.TemplateResponse(request, "index.html", {"questions": questions})
+    return templates.TemplateResponse(
+        request, "index.html", {"questions": questions, "nav_active": "questions"}
+    )
 
 
 @router.get("/questions", response_class=HTMLResponse)
 async def questions_page(request: Request) -> HTMLResponse:
     """Render the question feed page (alias for /)."""
     questions = list(request.app.state.questions.values())
-    return templates.TemplateResponse(request, "index.html", {"questions": questions})
+    return templates.TemplateResponse(
+        request, "index.html", {"questions": questions, "nav_active": "questions"}
+    )
 
 
 @router.get("/questions/{question_id}", response_class=HTMLResponse)
@@ -334,7 +379,12 @@ async def question_detail_page(question_id: str, request: Request) -> HTMLRespon
     return templates.TemplateResponse(
         request,
         "question_detail.html",
-        {"question": question, "answers": answers, "gap_analysis": gap_analysis},
+        {
+            "question": question,
+            "answers": answers,
+            "gap_analysis": gap_analysis,
+            "nav_active": "questions",
+        },
     )
 
 
@@ -351,38 +401,15 @@ async def dashboard_page(request: Request) -> HTMLResponse:
         v2 = next((m for m in q_metrics if m.version == 2), None)
         per_question[qid] = {"v1": v1, "v2": v2}
 
-    all_metrics = [m for mlist in metrics.values() for m in mlist]
-    v1_metrics = [m for m in all_metrics if m.version == 1]
-    v2_metrics = [m for m in all_metrics if m.version == 2]
-
-    def avg(values: list[float]) -> float | None:
-        return sum(values) / len(values) if values else None
-
-    avg_sim_v1 = avg([m.similarity_score for m in v1_metrics])
-    avg_rc_v1 = avg([m.root_cause_match for m in v1_metrics])
-    avg_ev_v1 = avg([m.evidence_coverage for m in v1_metrics])
-    avg_sim_v2 = avg([m.similarity_score for m in v2_metrics])
-    avg_rc_v2 = avg([m.root_cause_match for m in v2_metrics])
-    avg_ev_v2 = avg([m.evidence_coverage for m in v2_metrics])
-
-    data = DashboardDataResponse(
-        total_questions=len(request.app.state.questions),
-        total_answers=sum(len(a) for a in request.app.state.answers.values()),
-        total_human_answers=len(request.app.state.human_answers),
-        total_gap_analyses=sum(len(g) for g in request.app.state.gap_analyses.values()),
-        average_similarity_v1=avg_sim_v1,
-        average_root_cause_v1=avg_rc_v1,
-        average_evidence_v1=avg_ev_v1,
-        average_similarity_v2=avg_sim_v2,
-        average_root_cause_v2=avg_rc_v2,
-        average_evidence_v2=avg_ev_v2,
-        improvement_similarity=(avg_sim_v2 - avg_sim_v1) if avg_sim_v1 is not None and avg_sim_v2 is not None else None,
-        improvement_root_cause=(avg_rc_v2 - avg_rc_v1) if avg_rc_v1 is not None and avg_rc_v2 is not None else None,
-        improvement_evidence=(avg_ev_v2 - avg_ev_v1) if avg_ev_v1 is not None and avg_ev_v2 is not None else None,
-    )
+    data = _build_dashboard_data(request)
 
     return templates.TemplateResponse(
         request,
         "dashboard.html",
-        {"questions": questions, "data": data, "per_question": per_question},
+        {
+            "questions": questions,
+            "data": data,
+            "per_question": per_question,
+            "nav_active": "dashboard",
+        },
     )

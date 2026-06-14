@@ -1,0 +1,32 @@
+<div class="card answer-card" id="answer-{{ answer.version }}">
+  <div class="card-header flex-between">
+    <span>AI Answer V{{ answer.version }}</span>
+    <span class="confidence">Confidence: {{ "%.0f"|format(answer.confidence * 100) }}%</span>
+  </div>
+  <p>{{ answer.text }}</p>
+
+  <div class="mt-16">
+    <details{% if answer.version == 1 %} open{% endif %}>
+      <summary class="reasoning-toggle">Show/Hide Reasoning Trace</summary>
+      <div class="reasoning-steps">
+        {% for step in answer.reasoning_trace %}
+        <div class="step">
+          <span class="step-num">Step {{ step.step_number }}:</span> {{ step.description }}
+          <div class="step-conclusion">{{ step.intermediate_conclusion }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </details>
+  </div>
+
+  {% if answer.evidence_used %}
+  <div class="mt-16">
+    <h3>Evidence</h3>
+    <div>
+      {% for ev in answer.evidence_used %}
+      <span class="badge badge-{{ ev.source_type }}">{{ ev.source_type }}: {{ ev.source_id }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
