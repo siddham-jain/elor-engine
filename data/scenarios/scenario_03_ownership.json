@@ -1,0 +1,84 @@
+{
+  "scenario_id": "scenario_03_ownership",
+  "question": "Who owns the Payments Module in the Orbital platform?",
+  "slack_threads": [
+    {
+      "source_id": "slack_msg_1",
+      "channel": "engineering-org",
+      "author": "new-hire-sam@orbital.dev",
+      "timestamp": "2026-06-05T10:00:00Z",
+      "content": "Quick question - I'm trying to figure out who owns the Payments Module. Need to get a PR reviewed for the invoice generation feature."
+    },
+    {
+      "source_id": "slack_msg_2",
+      "channel": "engineering-org",
+      "author": "michael.wong@orbital.dev",
+      "timestamp": "2026-06-05T10:15:00Z",
+      "content": "Last I heard, the Payments team owns it. But I think there's been some reorganization - might be Platform Engineering now?"
+    },
+    {
+      "source_id": "slack_msg_3",
+      "channel": "engineering-org",
+      "author": "rachel.green@orbital.dev",
+      "timestamp": "2026-06-05T10:30:00Z",
+      "content": "I believe the Payments Module was transferred to the Fintech team after the Q1 restructuring. @david.chen from Fintech would know more."
+    },
+    {
+      "source_id": "slack_msg_4",
+      "channel": "engineering-org",
+      "author": "david.chen@orbital.dev",
+      "timestamp": "2026-06-05T11:00:00Z",
+      "content": "Fintech team does own the core payment processing, but the invoice generation feature you're working on is actually part of the Billing subdomain which is still under Platform Engineering. You should ping priya.sharma or check the CODEOWNERS file."
+    }
+  ],
+  "jira_tickets": [
+    {
+      "source_id": "jira_ORG_98",
+      "ticket_key": "ORB-2104",
+      "summary": "Ownership transfer: Payments Module → Fintech Team",
+      "status": "Closed",
+      "assignee": "rachel.green@orbital.dev",
+      "priority": "Medium",
+      "created": "2026-03-15T09:00:00Z",
+      "comments": [
+        {"author": "rachel.green", "timestamp": "2026-03-15T09:05:00Z", "text": "Initiating ownership transfer as per Q1 restructuring plan."},
+        {"author": "michael.wong", "timestamp": "2026-03-16T14:00:00Z", "text": "Platform Engineering confirms transfer of Payments Module to Fintech Team. Excluding Billing subdomain which remains with Platform."}
+      ],
+      "linked_issues": []
+    }
+  ],
+  "wiki_docs": [
+    {
+      "source_id": "wiki_arch_v1",
+      "title": "Orbital Platform - Team Ownership Map",
+      "author": "engineering-ops@orbital.dev",
+      "last_modified": "2026-04-01T12:00:00Z",
+      "content": "## Current Module Ownership (as of Q1 2026 Restructure)\n\n| Module | Team | Owner |\n|--------|------|-------|\n| Authentication | Security | elena.vasquez |\n| Payments Module (core) | Fintech | david.chen |\n| Billing Subdomain | Platform Engineering | priya.sharma |\n| User Management | Platform Engineering | marcus.chen |\n\nNote: The Payments Module ownership was transferred from Platform Engineering to the Fintech Team in March 2026. However, the Billing subdomain (including invoice generation) remains under Platform Engineering."
+    }
+  ],
+  "git_commits": [
+    {
+      "source_id": "git_commit_b1c2d3",
+      "hash": "b1c2d3e",
+      "author": "rachel.green@orbital.dev",
+      "timestamp": "2026-03-20T15:00:00Z",
+      "message": "docs: update CODEOWNERS to reflect Payments Module transfer to Fintech",
+      "files_changed": ["CODEOWNERS"],
+      "branch": "main"
+    },
+    {
+      "source_id": "git_commit_f4g5h6",
+      "hash": "f4g5h6i",
+      "author": "david.chen@orbital.dev",
+      "timestamp": "2026-03-25T10:00:00Z",
+      "message": "chore: add fintech-team to CODEOWNERS for payments/* and billing/* except invoice/*",
+      "files_changed": ["CODEOWNERS"],
+      "branch": "main"
+    }
+  ],
+  "expert_answer": {
+    "text": "Ownership of the Payments Module is split between two teams after the Q1 2026 restructuring. The core payment processing (payments/*) is owned by the Fintech Team under David Chen. However, the Billing subdomain, which includes invoice generation, remains under Platform Engineering under Priya Sharma. This split ownership is documented in the updated CODEOWNERS file and the Team Ownership Map wiki. For the invoice generation feature, the appropriate owner is Platform Engineering (specifically Priya Sharma or the CODEOWNERS file entry for invoice/*).",
+    "cited_sources": ["slack_msg_4", "jira_ORG_98", "wiki_arch_v1", "git_commit_b1c2d3", "git_commit_f4g5h6"],
+    "root_cause": "Payments Module has split ownership: Fintech Team owns core payments, Platform Engineering owns Billing subdomain"
+  }
+}

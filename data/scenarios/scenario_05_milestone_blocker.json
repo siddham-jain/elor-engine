@@ -1,0 +1,96 @@
+{
+  "scenario_id": "scenario_05_milestone_blocker",
+  "question": "What is blocking the Q3 2026 roadmap milestone for the Orbital Data Pipeline?",
+  "slack_threads": [
+    {
+      "source_id": "slack_msg_1",
+      "channel": "product-roadmap",
+      "author": "sarah.miller@orbital.dev",
+      "timestamp": "2026-06-01T09:00:00Z",
+      "content": "Q3 milestone for Data Pipeline is at risk. We're missing the streaming ingestion feature. The Kafka consumer implementation is blocked on the schema registry dependency."
+    },
+    {
+      "source_id": "slack_msg_2",
+      "channel": "product-roadmap",
+      "author": "tomasz.nowak@orbital.dev",
+      "timestamp": "2026-06-01T10:30:00Z",
+      "content": "Schema registry team says they're 3 weeks out. There's a conflict with the enterprise feature work they're doing. We might need to build our own lightweight registry or use Confluent directly."
+    },
+    {
+      "source_id": "slack_msg_3",
+      "channel": "product-roadmap",
+      "author": "alex.kim@orbital.dev",
+      "timestamp": "2026-06-02T14:00:00Z",
+      "content": "Update: Confluent Cloud integration is looking promising. We can use their managed schema registry as a temporary solution. POC should be ready by end of next week."
+    }
+  ],
+  "jira_tickets": [
+    {
+      "source_id": "jira_ORG_201",
+      "ticket_key": "ORB-3102",
+      "summary": "Data Pipeline Q3: Streaming ingestion blocked on schema registry",
+      "status": "Blocked",
+      "assignee": "tomasz.nowak@orbital.dev",
+      "priority": "High",
+      "created": "2026-06-01T09:30:00Z",
+      "comments": [
+        {"author": "sarah.miller", "timestamp": "2026-06-01T09:35:00Z", "text": "This is blocking the Q3 milestone. Need resolution this week."},
+        {"author": "tomasz.nowak", "timestamp": "2026-06-01T11:00:00Z", "text": "Blocked by Schema Registry team. ETA 3 weeks."},
+        {"author": "alex.kim", "timestamp": "2026-06-02T15:00:00Z", "text": "Working on Confluent Cloud alternative. Will update by June 9."}
+      ],
+      "linked_issues": ["ORB-3098", "ORB-3103"]
+    },
+    {
+      "source_id": "jira_ORG_202",
+      "ticket_key": "ORB-3098",
+      "summary": "Investigate Confluent Cloud as schema registry alternative",
+      "status": "In Progress",
+      "assignee": "alex.kim@orbital.dev",
+      "priority": "High",
+      "created": "2026-06-02T14:30:00Z",
+      "comments": [],
+      "linked_issues": ["ORB-3102"]
+    }
+  ],
+  "wiki_docs": [
+    {
+      "source_id": "wiki_roadmap_q3",
+      "title": "Q3 2026 Roadmap - Data Pipeline Milestone",
+      "author": "sarah.miller@orbital.dev",
+      "last_modified": "2026-06-03T11:00:00Z",
+      "content": "## Q3 2026 Data Pipeline Milestone\n\n**Target Date**: September 30, 2026\n**Status**: At Risk\n\n### Required Features\n\n1. **Streaming Ingestion** (Blocked)\n   - Kafka consumer for real-time event processing\n   - Schema registry integration for Avro/Protobuf schemas\n   - Status: Blocked on schema registry dependency\n\n2. **Batch Processing v2**\n   - Distributed execution on Spark 3.5\n   - Status: On track\n\n3. **Data Quality Dashboard**\n   - Automated validation rules\n   - Status: On track\n\n### Blocker Summary\n\nThe streaming ingestion feature is blocked pending schema registry resolution. The internal Schema Registry team is 3 weeks out. An alternative using Confluent Cloud is being evaluated."
+    },
+    {
+      "source_id": "wiki_architecture_7",
+      "title": "Data Pipeline Architecture",
+      "author": "tomasz.nowak@orbital.dev",
+      "last_modified": "2026-05-15T16:00:00Z",
+      "content": "## Schema Registry Integration\n\nThe Data Pipeline uses a schema registry for validating event schemas at runtime.\n\n**Current Options Considered**:\n1. Internal Schema Registry (developed by Platform team) - ETA 3 weeks\n2. Confluent Cloud Schema Registry - Available immediately (managed service)\n3. Custom lightweight registry - 2 weeks development time\n\n**Decision pending**: Depends on cost/security review of Confluent Cloud option."
+    }
+  ],
+  "git_commits": [
+    {
+      "source_id": "git_commit_h5i6j7",
+      "hash": "h5i6j7k",
+      "author": "tomasz.nowak@orbital.dev",
+      "timestamp": "2026-05-20T11:00:00Z",
+      "message": "feat(data-pipeline): initial Kafka consumer skeleton with schema validation interface",
+      "files_changed": ["data-pipeline/kafka_consumer.py", "data-pipeline/schema_validation.py"],
+      "branch": "main"
+    },
+    {
+      "source_id": "git_commit_k8l9m0",
+      "hash": "k8l9m0n",
+      "author": "alex.kim@orbital.dev",
+      "timestamp": "2026-06-03T16:00:00Z",
+      "message": "feat(data-pipeline): Confluent schema registry client POC",
+      "files_changed": ["data-pipeline/confluent_registry.py"],
+      "branch": "feature/confluent-poc"
+    }
+  ],
+  "expert_answer": {
+    "text": "The Q3 2026 roadmap milestone for the Orbital Data Pipeline is at risk due to a blocker on the streaming ingestion feature. The Kafka consumer implementation depends on a schema registry for Avro/Protobuf schema validation, but the internal Schema Registry team has a 3-week ETA due to a conflict with enterprise feature work. As a mitigation, the team is evaluating a Confluent Cloud managed schema registry as a temporary solution, with a POC expected by June 9. The milestone target date is September 30, 2026, and if the Confluent solution works, it could unblock progress without waiting for the internal tool.",
+    "cited_sources": ["slack_msg_1", "slack_msg_2", "jira_ORG_201", "wiki_roadmap_q3", "wiki_architecture_7"],
+    "root_cause": "Schema registry dependency blocking Kafka consumer implementation; internal team 3 weeks out"
+  }
+}

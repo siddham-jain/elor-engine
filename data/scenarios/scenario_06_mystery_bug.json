@@ -1,0 +1,92 @@
+{
+  "scenario_id": "scenario_06_mystery_bug",
+  "question": "Why does the Export to CSV feature in the Analytics Dashboard randomly fail for large datasets?",
+  "slack_threads": [
+    {
+      "source_id": "slack_msg_1",
+      "channel": "analytics-support",
+      "author": "customer-success@orbital.dev",
+      "timestamp": "2026-06-03T11:00:00Z",
+      "content": "Three enterprise customers reported CSV export failures this week. All had datasets over 100k rows. Error seems to be a timeout but we're not sure."
+    },
+    {
+      "source_id": "slack_msg_2",
+      "channel": "analytics-support",
+      "author": "michael.wong@orbital.dev",
+      "timestamp": "2026-06-03T14:00:00Z",
+      "content": "Looking at the logs, it appears to be a memory issue. The export job loads all rows into memory before writing. When heap hits 512MB limit, it gets killed."
+    },
+    {
+      "source_id": "slack_msg_3",
+      "channel": "analytics-engineering",
+      "author": "priya.sharma@orbital.dev",
+      "timestamp": "2026-06-04T09:00:00Z",
+      "content": "Wait, I thought the issue was the CSV library we're using. We're using the built-in csv module with StringIO buffer. The buffer might not be flushing properly under memory pressure."
+    },
+    {
+      "source_id": "slack_msg_4",
+      "channel": "analytics-engineering",
+      "author": "elena.vasquez@orbital.dev",
+      "timestamp": "2026-06-04T10:30:00Z",
+      "content": "Found it. The export job has no streaming - it materializes the entire result set in memory before writing. This is a classic N+1 issue combined with no chunked processing. The heap limit is 512MB and 100k rows of analytics data with 20 columns is about 600MB."
+    }
+  ],
+  "jira_tickets": [
+    {
+      "source_id": "jira_ORG_178",
+      "ticket_key": "ORB-2956",
+      "summary": "CSV Export fails for large datasets (>100k rows)",
+      "status": "In Progress",
+      "assignee": "michael.wong@orbital.dev",
+      "priority": "High",
+      "created": "2026-06-03T15:00:00Z",
+      "comments": [
+        {"author": "michael.wong", "timestamp": "2026-06-03T16:00:00Z", "text": "Initial analysis points to memory issue. Export loads all data into memory."},
+        {"author": "priya.sharma", "timestamp": "2026-06-04T09:30:00Z", "text": "Could also be CSV buffer flush issue. Need to check the actual implementation."},
+        {"author": "elena.vasquez", "timestamp": "2026-06-04T11:00:00Z", "text": "Confirmed: no streaming in export job. Materializes full result set in memory. Need to implement chunked processing."}
+      ],
+      "linked_issues": []
+    }
+  ],
+  "wiki_docs": [
+    {
+      "source_id": "wiki_export_tech",
+      "title": "Analytics Export Module - Technical Details",
+      "author": "analytics-team@orbital.dev",
+      "last_modified": "2026-02-15T10:00:00Z",
+      "content": "## Export Implementation\n\n### Current Approach\n\nThe CSV export feature:\n1. Executes a database query to fetch all matching rows\n2. Loads ALL rows into a Python list in memory\n3. Uses csv.DictWriter with StringIO buffer to format rows\n4. Writes entire buffer to HTTP response\n\n### Known Limitations\n\n- No streaming or chunked processing\n- Memory usage scales linearly with row count\n- Expected to fail for exports > 50k rows based on 512MB heap limit\n\n### Note\n\nThis implementation was chosen for simplicity during initial development. A streaming approach was deferred but has not been implemented."
+    },
+    {
+      "source_id": "wiki_perf_001",
+      "title": "Performance Issue: Memory Usage in Export Jobs",
+      "author": "elena.vasquez@orbital.dev",
+      "last_modified": "2026-06-04T12:00:00Z",
+      "content": "## Root Cause Analysis\n\n**Issue**: CSV export fails for large datasets\n\n**Finding**: The export job does not use streaming. It loads the entire result set into memory before writing.\n\n**Evidence**:\n- Heap usage spikes to 512MB+ for 100k row exports\n- Process gets OOM-killed by container runtime\n- No chunked processing or generator-based approach used\n\n**Data size estimate**:\n- 100k rows × 20 columns × ~200 bytes per row (string data) = ~400MB\n- Plus Python object overhead = exceeds 512MB limit\n\n**Recommendation**: Implement streaming CSV export using generator pattern and chunked database queries."
+    }
+  ],
+  "git_commits": [
+    {
+      "source_id": "git_commit_p1q2r3",
+      "hash": "p1q2r3s",
+      "author": "michael.wong@orbital.dev",
+      "timestamp": "2026-01-15T14:00:00Z",
+      "message": "feat(analytics): initial CSV export implementation",
+      "files_changed": ["analytics/export_csv.py"],
+      "branch": "main"
+    },
+    {
+      "source_id": "git_commit_t4u5v6",
+      "hash": "t4u5v6w",
+      "author": "elena.vasquez@orbital.dev",
+      "timestamp": "2026-06-04T13:00:00Z",
+      "message": "perf(analytics): add chunked processing to CSV export (WIP)",
+      "files_changed": ["analytics/export_csv.py"],
+      "branch": "feature/export-streaming"
+    }
+  ],
+  "expert_answer": {
+    "text": "The CSV export failure for large datasets (100k+ rows) is caused by the export job's non-streaming architecture. The current implementation loads all rows into memory before writing, which exceeds the 512MB container heap limit for large exports. Multiple hypotheses were considered during investigation: memory issues (confirmed), CSV buffer flush problems (ruled out), and N+1 query patterns (partially contributing). The root cause is the lack of chunked processing - the code materializes the entire result set in a Python list, then formats and writes it all at once. A fix using generator-based streaming is in progress on the feature/export-streaming branch.",
+    "cited_sources": ["slack_msg_2", "slack_msg_4", "jira_ORG_178", "wiki_export_tech", "wiki_perf_001"],
+    "root_cause": "Non-streaming export implementation loads entire dataset into memory, exceeding 512MB heap limit"
+  }
+}

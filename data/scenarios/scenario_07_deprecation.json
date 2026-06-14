@@ -1,0 +1,92 @@
+{
+  "scenario_id": "scenario_07_deprecation",
+  "question": "Why was the Legacy REST API v1 deprecated and what is the migration path?",
+  "slack_threads": [
+    {
+      "source_id": "slack_msg_1",
+      "channel": "api-changes",
+      "author": "rachel.green@orbital.dev",
+      "timestamp": "2026-05-10T09:00:00Z",
+      "content": "We've decided to deprecate the Legacy REST API v1 (the one using XML responses). It's been superseded by GraphQL and the new REST v2 for over a year now. Sunset date: December 31, 2026."
+    },
+    {
+      "source_id": "slack_msg_2",
+      "channel": "api-changes",
+      "author": "david.chen@orbital.dev",
+      "timestamp": "2026-05-10T10:00:00Z",
+      "content": "Are there any active enterprise customers still on v1? I know the Acme Corp integration uses it."
+    },
+    {
+      "source_id": "slack_msg_3",
+      "channel": "api-changes",
+      "author": "rachel.green@orbital.dev",
+      "timestamp": "2026-05-10T10:30:00Z",
+      "content": "We have 3 enterprise customers still using v1: Acme Corp, Globex, and Initech. We're offering free migration support and extended support until March 2027 for paying customers who need more time."
+    },
+    {
+      "source_id": "slack_msg_4",
+      "channel": "api-changes",
+      "author": "tomasz.nowak@orbital.dev",
+      "timestamp": "2026-05-15T11:00:00Z",
+      "content": "The v1 API uses the old XML response format which requires custom parsing. It also has security vulnerabilities (no rate limiting, weak auth tokens). We've documented the migration path in the wiki."
+    }
+  ],
+  "jira_tickets": [
+    {
+      "source_id": "jira_ORG_134",
+      "ticket_key": "ORB-2650",
+      "summary": "Legacy REST API v1 deprecation notice",
+      "status": "Closed",
+      "assignee": "rachel.green@orbital.dev",
+      "priority": "Medium",
+      "created": "2026-05-10T09:30:00Z",
+      "comments": [
+        {"author": "rachel.green", "timestamp": "2026-05-10T09:35:00Z", "text": "Creating deprecation notice and migration documentation."},
+        {"author": "david.chen", "timestamp": "2026-05-10T14:00:00Z", "text": "Need to identify all v1 customers and notify them."},
+        {"author": "rachel.green", "timestamp": "2026-05-12T10:00:00Z", "text": "Customer notifications sent. 3 enterprise accounts still on v1. Extended support offer extended to March 2027."}
+      ],
+      "linked_issues": ["ORB-2645"]
+    }
+  ],
+  "wiki_docs": [
+    {
+      "source_id": "wiki_deprecation_notice",
+      "title": "Legacy REST API v1 - Deprecation Notice",
+      "author": "rachel.green@orbital.dev",
+      "last_modified": "2026-05-15T14:00:00Z",
+      "content": "## Deprecation Notice: Legacy REST API v1\n\n**Issue Date**: May 15, 2026\n**Sunset Date**: December 31, 2026\n**Extended Support Deadline**: March 31, 2027 (for enterprise customers who request it)\n\n### Reason for Deprecation\n\nThe Legacy REST API v1 is being deprecated for the following reasons:\n\n1. **Superseded Technology**: v1 has been replaced by GraphQL (for complex queries) and REST v2 (for simple operations) for over 12 months\n2. **Security Concerns**: v1 lacks modern security features (rate limiting, OAuth 2.0, API key rotation)\n3. **Maintenance Burden**: Supporting XML response format alongside JSON requires duplicate code paths\n4. **Performance**: v1 uses an older architecture that doesn't benefit from recent platform optimizations\n\n### Migration Options\n\n#### Option 1: Migrate to GraphQL (Recommended for complex data needs)\n- Best for: Clients needing flexible data fetching\n- Migration guide: [Link to GraphQL tutorial]\n\n#### Option 2: Migrate to REST v2 (Recommended for simple integrations)\n- Best for: Clients with straightforward API needs\n- Migration guide: [Link to REST v2 docs]\n\n### Affected Customers\n\n- Acme Corp (enterprise) - notified May 12\n- Globex (enterprise) - notified May 12\n- Initech (enterprise) - notified May 12\n\n### Support\n\nEnterprise customers can request extended support until March 31, 2027 at no additional cost."
+    },
+    {
+      "source_id": "wiki_architecture_9",
+      "title": "API Versioning Strategy",
+      "author": "tomasz.nowak@orbital.dev",
+      "last_modified": "2026-04-01T10:00:00Z",
+      "content": "## Orbital API Versioning Policy\n\n### Current Active Versions\n\n| Version | Type | Status | Sunset Date |\n|---------|------|--------|-------------|\n| v1 (Legacy) | REST + XML | Deprecated | Dec 31, 2026 |\n| v2 | REST + JSON | Active | TBD |\n| GraphQL | GraphQL | Active | None |\n\n### Deprecation Criteria\n\nAn API version enters deprecation when:\n1. A newer version has been available for 6+ months\n2. At least 80% of API traffic has migrated to newer versions\n3. Deprecation notice has been sent to all affected customers\n\nv1 met all criteria as of May 2026."
+    }
+  ],
+  "git_commits": [
+    {
+      "source_id": "git_commit_x7y8z9",
+      "hash": "x7y8z9a",
+      "author": "rachel.green@orbital.dev",
+      "timestamp": "2026-05-12T16:00:00Z",
+      "message": "docs: add deprecation notice and migration docs for legacy REST v1",
+      "files_changed": ["docs/api/deprecation-notice.md", "docs/api/v1-to-v2-migration.md"],
+      "branch": "main"
+    },
+    {
+      "source_id": "git_commit_w1x2y3",
+      "hash": "w1x2y3z",
+      "author": "tomasz.nowak@orbital.dev",
+      "timestamp": "2026-05-15T12:00:00Z",
+      "message": "chore: add deprecation headers to v1 API endpoints",
+      "files_changed": ["api/v1/endpoints.py"],
+      "branch": "main"
+    }
+  ],
+  "expert_answer": {
+    "text": "The Legacy REST API v1 was deprecated because it has been superseded by GraphQL and REST v2 for over a year, imposes a security risk due to lacking modern features like rate limiting and OAuth 2.0, and creates maintenance overhead with its XML response format requiring duplicate code paths. Three enterprise customers (Acme Corp, Globex, and Initech) still use v1. They have been notified and offered free migration support, plus extended support until March 31, 2027 for those needing more time. The official sunset date is December 31, 2026. Migration paths are to either GraphQL (for complex data needs) or REST v2 (for simple integrations).",
+    "cited_sources": ["slack_msg_1", "slack_msg_3", "slack_msg_4", "jira_ORG_134", "wiki_deprecation_notice", "wiki_architecture_9"],
+    "root_cause": "v1 deprecated due to being superseded, security vulnerabilities, and maintenance burden"
+  }
+}
