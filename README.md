@@ -111,14 +111,3 @@ The gap analysis engine produces three scores (0–100) per question:
 - **Evidence Coverage** — How well the AI cited relevant evidence sources
 
 These metrics are tracked per-question and drive the learning loop that augments V2 reasoning.
-
----
-
-## What's Next
-
-- [ ] Add a web UI for interactive questioning
-- [ ] Persist learning events across restarts
-- [ ] Support additional evidence sources (email, docs, Linear)
-- [ ] Multi-turn conversation support
-- [ ] Streaming responses for long reasoning traces
-- [ ] `scripts/demo.py` — interactive CLI demo walkthrough

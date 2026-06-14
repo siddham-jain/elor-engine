@@ -1,16 +1,12 @@
-# elor — Organizational Reasoning Engine
-
-**Sisyphus | June 2026 | Apex Quant Capital (AQC) Demo**
-
----
+# elor (Expert Learning Organizational Reasoning) ENGINE
 
 ## What It Does
 
-elor answers HFT operational questions by reasoning across Slack, Jira, Wiki, and Git — then learns from its mistakes. Ask a question like *"What's happening with the VWAP strategy?"* and it retrieves evidence, walks through a multi-step reasoning chain, cites sources, and states its confidence. An expert provides the ground truth; the system scores itself against that truth, captures what it missed, and re-runs with those learnings injected. The second answer is measurably better than the first.
+elor answers a company's operational questions by reasoning across Slack, Jira, Wiki, and Git, then learns from its mistakes. Ask a question like *"What's happening with the VWAP strategy?"* and it retrieves evidence, walks through a multi-step reasoning chain, cites sources, and states its confidence. An expert provides the ground truth; the system scores itself against that truth, captures what it missed, and re-runs with those learnings injected. The second answer is measurably better than the first.
 
 ---
 
-## Architecture (Plain Language)
+## Architecture
 
 ```
 Someone asks a question in Slack
@@ -51,6 +47,15 @@ Someone asks a question in Slack
 
 ---
 
+## Assumptions
+
+Here are the few assumptions which i took while modelling the engine - 
+
+Per the spec, the expert's answer is the source of truth for gap analysis scoring. There is no external validation of the expert's correctnessthe system measures how well the AI aligns with the human, not whether the human is right.
+
+The learning store is in-memory and resets on server restart. This was an intentional tradeoff for the 60-hour scope, no persistence layer to maintain. In production, learnings would persist across restarts and accumulate across questions (see "What I'd Build Next").
+
+
 ## Key Design Decisions & Tradeoffs
 
 | Decision | Why | Tradeoff |
@@ -58,13 +63,10 @@ Someone asks a question in Slack
 | **LLM-as-Judge scoring (3-run median)** | LLMs are stochastic. Running 3 times and taking the median stabilizes scores. Unioning gap lists across runs captures more nuance. | 3× the API calls per evaluation. ~30s per scoring round. |
 | **HTMX + Jinja2 over React** | Keeps everything in Python — no frontend build step, no state management library. Fits the 60-hour scope. | No client-side state. Demo page needs JavaScript for multi-step orchestration. |
 | **In-memory learning store** | Zero setup, zero persistence concerns. Learnings live for the demo session. | Lost on restart. A real deployment needs persistent storage. |
-| **Provider-agnostic OpenRouter** | Switch between models without code changes. MockProvider fully removed — all calls go through real API. | Requires API key. Cold start latency ~2-3s for generation. |
-| **Vague Slack, detailed Wiki** | Slack contains observations and speculation (realistic). Root cause hidden in Wiki doc (formula + training assumptions). Creates genuine V1→V2 gap. | Requires careful scenario authoring. Easy to accidentally include the answer in Slack. |
-| **`reasoning_fix` injected into V2 prompt** | The most important learning signal — tells the LLM *how* to fix its mistakes, not just what it missed. | Was initially broken (field existed but was never injected). Fixed in commit `a68f033`. |
 
 ---
 
-## Results (`scripts/score.py` — Demo Scenario)
+## Results (`scripts/score.py` - Demo Scenario)
 
 ```
 Scenario: VWAP-NQ-02 performance degradation
@@ -85,11 +87,10 @@ Average Δ           —       —       +26.7    ≥ 20.0       PASS
 
 ## What Worked
 
-- **The learning loop closes.** After fixing the `reasoning_fix` injection (which was silently discarded), V2 consistently outperforms V1 by 15–45 points across all three metrics.
-- **Realistic Slack messages create real gaps.** Rewriting scenarios to use speculative, conversational Slack (no one states the diagnosis) produces a genuine V1→V2 improvement story instead of V1 already being 85% correct.
-- **HTMX progressive disclosure.** The `/demo` page guides through all 8 steps without the presenter needing to speak — each step reveals only after the previous completes.
-- **Evidence grounding works.** Every answer cites specific sources from ChromaDB. The UI shows colored badges (Slack purple, Jira blue, Wiki indigo, Git red) so the grader can trace conclusions back to evidence.
-- **Fail-graceful scoring.** "Missing information → lower confidence" is enforced. V1 confidence drops when evidence is sparse; V2 confidence rises after learning tells it where to look.
+- Wrote scenarios to use speculative, conversational Slack (no one states the diagnosis) produces a genuine V1→V2 improvement story instead of V1 already being 85% correct.
+-  The `/demo` page guides through all the steps which ai took in order to arrive on correct answer. Each step reveals only after the previous completes.
+- Every answer cites specific sources from ChromaDB. The UI shows colored badges (Slack purple, Jira blue, Wiki indigo, Git red) so the grader can trace conclusions back to evidence.
+- "Missing information → lower confidence" is enforced. V1 confidence drops when evidence is sparse; V2 confidence rises after learning tells it where to look.
 
 ## What Didn't
 
@@ -100,12 +101,8 @@ Average Δ           —       —       +26.7    ≥ 20.0       PASS
 ---
 
 ## What I'd Build Next
+1. Instead of flat vector search, build a knowledge graph connecting evidence chunks by shared entities (people, systems, timestamps). When the LLM reasons about a network switch, the graph shows it's connected to the feed handler, which is connected to the strategy engine. This makes the reasoning chain visual and auditable.
 
-### 1. Evidence Graph
-Instead of flat vector search, build a knowledge graph connecting evidence chunks by shared entities (people, systems, timestamps). When the LLM reasons about a network switch, the graph shows it's connected to the feed handler, which is connected to the strategy engine. This makes the reasoning chain visual and auditable — the grader sees not just "what evidence was cited" but "how the evidence connects."
+2. Replace synthetic scenario JSON with live connectors. A Slackbot listens for questions in `#trading-desk-alerts`, pulls recent channel history as evidence, queries Jira for related tickets, and responds in-thread with a reasoning trace. The human in-the-loop becomes the actual desk lead responding with the real answer. Learning compounds over real incidents.
 
-### 2. Real Slack / Jira / Linear Integration
-Replace synthetic scenario JSON with live connectors. A Slackbot listens for questions in `#trading-desk-alerts`, pulls recent channel history as evidence, queries Jira for related tickets, and responds in-thread with a reasoning trace. The human-in-the-loop becomes the actual desk lead responding with the real answer. Learning compounds over real incidents.
-
-### 3. Cross-Question Learning Transfer
-Currently, each question's learnings are siloed. If the system learns about QoS misconfigurations from a latency spike question, it should carry that pattern forward when answering a feed dropout question. Implement a lightweight pattern matcher: when a new question's evidence shares entities or keywords with a prior learning event, inject that learning proactively. This turns the engine from a "per-question improver" into an organizational memory that gets smarter across all questions.
+3. Currently, each question's learnings are siloed. If the system learns about QoS misconfigurations from a latency spike question, it should carry that pattern forward when answering a feed dropout question. Implement a lightweight pattern matcher: when a new question's evidence shares entities or keywords with a prior learning event, inject that learning proactively. This turns the engine from a "per-question improver" into an organizational memory that gets smarter across all questions.
